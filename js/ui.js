@@ -2,8 +2,8 @@
 import {RACERS} from '../data/racers.js';
 import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
 import {
-  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, drawStarter, interactionsFor, maxRaces,
-  pick, racerPool, targetHand, undoPick,
+  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, drawStarter, interactionsFor, isCardVisible,
+  maxRaces, pick, racerPool, targetHand, undoPick,
 } from './logic.js';
 import {loadLang, loadState, saveLang, saveState} from './storage.js';
 
@@ -256,9 +256,9 @@ function podium() {
 }
 
 function gameCard(i, slot, owner) {
-  const {race, showAll, shown, used} = state.game;
+  const {race, used} = state.game;
   const ran = used[i];
-  if (!showAll && !shown[i] && !ran) {
+  if (!isCardVisible(state.game, i)) {
     return `<div class="slot"><button class="bib back" data-flip="${i}" aria-pressed="false" aria-label="${t('game.hiddenLabel', {n: slot + 1, name: owner})}">` +
       `<span class="num">?</span><span class="nm">${t('game.hidden')}</span></button></div>`;
   }
@@ -294,7 +294,6 @@ function onGameClick(b) {
   if (flip !== undefined) {
     if (g.used[flip]) return false;
     g.shown[flip] = !g.shown[flip];
-    if (g.showAll) { g.showAll = false; g.shown = {}; }
   } else if (use !== undefined) {
     if (g.used[use]) delete g.used[use];
     else g.used[use] = g.race;
@@ -305,10 +304,9 @@ function onGameClick(b) {
   } else if (b.id === 'race-next') {
     g.race++;
     g.shown = {};
-    g.showAll = false;
   } else if (b.id === 'show-all') {
     g.showAll = !g.showAll;
-    if (!g.showAll) g.shown = {};
+    g.shown = {};
   } else if (b.id === 'back-draft') {
     undoPick(state);
   } else {
@@ -340,7 +338,7 @@ function applyLang(lang) {
 
 function bindLang() {
   $('lang').innerHTML = Object.entries(LANGS).map(([code, {label}]) => `<option value="${code}" lang="${code}">${label}</option>`).join('');
-  applyLang(pickLang(loadLang(), navigator.languages));
+  applyLang(pickLang(loadLang()));
   $('lang').addEventListener('change', e => {
     applyLang(e.target.value);
     saveLang(getLang());

@@ -151,3 +151,17 @@ test('isValidState accepts every real phase and rejects broken states', () => {
   assert.equal(L.isValidState({...draft, racers: [{id: 'does-not-exist'}]}), false);
   assert.equal(L.isValidState({...roundTrip(s), game: null}), false);
 });
+
+test('racers start visible, single cards can be flipped, and used ones stay visible', () => {
+  const s = game(4);
+  playDraft(s);
+  const g = s.game;
+  const [a, b] = s.players[0].hand;
+  assert.ok(s.players.flatMap(p => p.hand).every(i => L.isCardVisible(g, i)));
+  g.shown[a] = true;
+  assert.deepEqual([a, b].map(i => L.isCardVisible(g, i)), [false, true]);
+  g.used[a] = 1;
+  assert.ok(L.isCardVisible(g, a));
+  Object.assign(g, {showAll: false, shown: {}, used: {}});
+  assert.ok(!L.isCardVisible(g, b));
+});
