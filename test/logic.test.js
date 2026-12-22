@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../js/logic.js';
 
-function game(count, {races = 4, double = false, sets = {'second-wind': true, 'extra-mile': false}, custom = ''} = {}) {
+function game(count, {races = 4, double = false, sets = {base: true, 'second-wind': true, 'extra-mile': false}, custom = ''} = {}) {
   const s = L.defaultState();
   Object.assign(s.setup, {count, races, double, sets, custom});
   L.beginDraft(s);
@@ -103,7 +103,7 @@ for (const [count, races, double] of [[2, 4, true], [3, 3, true], [4, 4, false],
 }
 
 test('the maximum number of races can always be dealt', () => {
-  const s = game(4, {races: L.maxRaces(36, 4, 1), sets: {}});
+  const s = game(4, {races: L.maxRaces(36, 4, 1), sets: {base: true}});
   playDraft(s);
   assert.ok(s.players.every(p => p.hand.length === 9));
 });
@@ -119,8 +119,8 @@ test('undo restores the previous state and a taken card cannot be picked', () =>
   assert.equal(JSON.stringify(s.draft), before);
 });
 
-test('set selection: base is always in and the maximum is recalculated', () => {
-  const pool = (sets, custom = '') => L.racerPool({sets, custom});
+test('set selection: the pool and the maximum are recalculated', () => {
+  const pool = (sets, custom = '') => L.racerPool({sets: {base: true, ...sets}, custom});
   const max = sets => L.maxRaces(pool(sets).length, 4, 1);
   assert.equal(pool({}).length, 36);
   assert.equal(pool({'second-wind': true}).length, 72);
@@ -130,7 +130,7 @@ test('set selection: base is always in and the maximum is recalculated', () => {
 });
 
 test('custom racers are added to the deck', () => {
-  const pool = L.racerPool({sets: {}, custom: 'My dog\n\nMy cat'});
+  const pool = L.racerPool({sets: {base: true}, custom: 'My dog\n\nMy cat'});
   assert.equal(pool.length, 38);
   assert.deepEqual(pool.slice(-2), [{name: 'My dog'}, {name: 'My cat'}]);
 });
@@ -145,8 +145,8 @@ test('an older game keeps only the player count and names', () => {
 });
 
 test('interactions only with racers in play, general ones first', () => {
-  const base = L.racerPool({sets: {}, custom: ''});
-  const all = L.racerPool({sets: {'second-wind': true}, custom: ''});
+  const base = L.racerPool({sets: {base: true}, custom: ''});
+  const all = L.racerPool({sets: {base: true, 'second-wind': true}, custom: ''});
   const inBase = L.interactionsFor('baba-yaga', base);
   const inAll = L.interactionsFor('baba-yaga', all);
   assert.ok(inBase[0].general);
@@ -188,4 +188,40 @@ test('racers start visible, single cards can be flipped, and used ones stay visi
   assert.ok(L.isCardVisible(g, a));
   Object.assign(g, {showAll: false, shown: {}, used: {}});
   assert.ok(!L.isCardVisible(g, b));
+});
+
+test('any set can be turned off, official ones included', () => {
+  const pool = L.racerPool({sets: {base: false, 'second-wind': false, 'extra-mile': true}, custom: 'My dog'});
+  assert.equal(pool.length, 33);
+  assert.ok(!pool.some(r => r.id === 'alchemist'));
+  assert.equal(L.racerPool({sets: {}, custom: ''}).length, 0);
+});
+
+test('single racers can be taken out of any set and are never dealt', () => {
+  const s = L.defaultState();
+  Object.assign(s.setup, {count: 4, races: 4, excluded: ['alchemist', 'banana', 'box']});
+  assert.equal(L.racersInPlay(s.setup, 'base').length, 34);
+  assert.equal(L.racersInPlay(s.setup, 'extra-mile').length, 0);
+  L.beginDraft(s);
+  assert.equal(s.racers.length, 34);
+  assert.ok(!s.racers.some(r => s.setup.excluded.includes(r.id)));
+});
+
+test('the minimum is races x players, doubled with two racers per race', () => {
+  assert.equal(L.minRacers(4, 4, 1), 16);
+  assert.equal(L.minRacers(4, 3, 2), 24);
+  const s = L.defaultState();
+  const keep = new Set(L.racersInPlay(s.setup, 'base').slice(0, 16).map(r => r.id));
+  s.setup.excluded = L.racersInPlay(s.setup, 'base').map(r => r.id).filter(id => !keep.has(id));
+  L.beginDraft(s);
+  playDraft(s);
+  assert.deepEqual(s.players.map(p => p.hand.length), [4, 4, 4, 4], 'exactly the minimum can be dealt');
+});
+
+test('games saved before racers could be chosen keep the base game in play', () => {
+  const s = L.defaultState();
+  delete s.setup.sets.base;
+  delete s.setup.excluded;
+  assert.ok(L.isValidState(s));
+  assert.equal(L.racerPool(L.withDefaults(s).setup).length, 36);
 });

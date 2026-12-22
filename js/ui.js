@@ -6,7 +6,7 @@ import {BY_ID, esc, racerFace, racerNotes} from './cards.js';
 import {LANGS, getLang, pickLang, racerText, setLang, t} from './i18n.js';
 import {
   MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
-  maxRaces, pick, racerPool, startRound, targetHand, undoPick, undoStart,
+  maxRaces, minRacers, pick, racerPool, racersInPlay, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
 import {loadLang, loadState, loadTheme, saveLang, saveState, saveTheme} from './storage.js';
 import {nextTheme, pickTheme} from './themes.js';
@@ -116,13 +116,37 @@ function drawSetup() {
 }
 
 function drawSets() {
-  $('sets').innerHTML = SETS.map(({id, optional, official}) => {
-    const count = RACERS.filter(r => r.set === id).length;
-    const checked = !optional || state.setup.sets[id];
-    return `<label class="check"><input type="checkbox" id="set-${id}"${attr('checked', checked)}${attr('disabled', !optional)}>` +
-      `<span><b>${t(`set.${id}`)}</b> · ${t('browse.count', {n: count})}${official ? '' : ` <span class="badge">${t('set.unofficial')}</span>`}` +
-      `<br><span class="hint">${t(`set.${id}.hint`)}</span></span></label>`;
+  const {sets, excluded} = state.setup;
+  const open = [...$('sets').querySelectorAll('details[open]')].map(d => d.dataset.picker);
+  $('sets').innerHTML = SETS.map(({id, official}) => {
+    const racers = RACERS.filter(r => r.set === id).map(r => {
+      const text = racerText(r);
+      return `<label><input type="checkbox" data-racer="${r.id}"${attr('checked', !excluded.includes(r.id))}>` +
+        `<img src="${r.image}" alt="" loading="lazy" width="36" height="36"><span lang="${text.lang}">${esc(text.name)}</span></label>`;
+    });
+    return `<div class="set"><label class="check"><input type="checkbox" id="set-${id}"${attr('checked', sets[id])}>` +
+      `<span><b>${t(`set.${id}`)}</b> · <span data-count="${id}"></span>${official ? '' : ` <span class="badge">${t('set.unofficial')}</span>`}` +
+      `<br><span class="hint">${t(`set.${id}.hint`)}</span></span></label>` +
+      `<details class="notes picker" data-picker="${id}"${attr('open', open.includes(id))}><summary>${t('setup.choose')}</summary>` +
+      `<div class="row"><button class="btn sm" data-pick-all="${id}">${t('setup.chooseAll')}</button><button class="btn sm" data-pick-none="${id}">${t('setup.chooseNone')}</button></div>` +
+      `<div class="picks">${racers.join('')}</div></details></div>`;
   }).join('');
+}
+
+// Takes racers out of the game or puts them back, without redrawing the list.
+function setIncluded(ids, included) {
+  const excluded = new Set(state.setup.excluded);
+  for (const id of ids) {
+    if (included) excluded.delete(id);
+    else excluded.add(id);
+    $('sets').querySelector(`[data-racer="${id}"]`).checked = included;
+  }
+  state.setup.excluded = [...excluded];
+}
+
+function onSetsChange(el) {
+  if (el.dataset.racer) setIncluded([el.dataset.racer], el.checked);
+  else state.setup.sets[el.id.slice('set-'.length)] = el.checked;
 }
 
 function drawNames() {
@@ -153,18 +177,25 @@ function updateSetup() {
   const total = racerPool(c).length;
   const perRace = c.double ? 2 : 1;
   const max = maxRaces(total, c.count, perRace);
-  if (c.racesAuto) c.races = Math.min(4, Math.max(1, max));
-  if (max >= 1 && c.races > max) c.races = max;
+  const need = minRacers(c.races, c.count, perRace);
+  for (const {id} of SETS) {
+    const all = RACERS.filter(r => r.set === id).length;
+    const inPlay = racersInPlay(c, id).length;
+    $('sets').querySelector(`[data-count="${id}"]`).textContent =
+      !c.sets[id] || inPlay === all ? t('browse.count', {n: all}) : t('setup.picked', {n: inPlay, total: all});
+    $('sets').querySelector(`[data-picker="${id}"]`).hidden = !c.sets[id];
+  }
+  $('racers-min').textContent = t(perRace === 2 ? 'setup.minimumDouble' : 'setup.minimum', {need, races: c.races, count: c.count});
   if (document.activeElement !== $('races')) $('races').value = c.races;
   $('races').max = Math.max(1, max);
   $('roster-count').textContent = `(${total})`;
   $('races-max').textContent = max >= 1 ? t('setup.max', {max, count: c.count}) : '';
 
-  const ok = max >= 1 && c.count >= 2;
+  const ok = total >= need && c.count >= 2;
   const n = c.races * perRace;
   let summary;
   if (c.count < 2) summary = t('setup.needPlayers');
-  else if (!ok) summary = t('setup.notEnough', {count: c.count, need: c.count * perRace, total});
+  else if (!ok) summary = t('setup.notEnough', {n: need - total, need, total});
   else summary = t(perRace === 2 ? 'setup.summaryDouble' : 'setup.summary', {n, dealt: n * c.count, total});
   $('setup-sum').textContent = summary;
   $('setup-sum').classList.toggle('bad', !ok);
@@ -181,7 +212,7 @@ function bindSetup() {
   const on = (id, event, apply) => $(id).addEventListener(event, e => { apply(e.target); updateSetup(); });
 
   onNumber('players-count', n => { state.setup.count = Math.min(n, MAX_PLAYERS); drawNames(); });
-  onNumber('races', n => { state.setup.races = n; state.setup.racesAuto = false; });
+  onNumber('races', n => { state.setup.races = n; });
   $('races').addEventListener('blur', () => { $('races').value = state.setup.races; });
   $('names').addEventListener('input', e => { state.setup.names[+e.target.id.split('-')[1]] = e.target.value; save(); });
   $('names').addEventListener('click', e => {
@@ -190,7 +221,14 @@ function bindSetup() {
   });
   on('custom', 'input', el => { state.setup.custom = el.value; });
   on('double', 'change', el => { state.setup.double = el.checked; state.setup.doubleAuto = false; });
-  on('sets', 'change', el => { state.setup.sets[el.id.slice('set-'.length)] = el.checked; });
+  on('sets', 'change', onSetsChange);
+  $('sets').addEventListener('click', e => {
+    const {pickAll, pickNone} = e.target.dataset;
+    const set = pickAll ?? pickNone;
+    if (!set) return;
+    setIncluded(RACERS.filter(r => r.set === set).map(r => r.id), pickAll !== undefined);
+    updateSetup();
+  });
   $('start').addEventListener('click', () => { beginDraft(state); render(); });
 }
 

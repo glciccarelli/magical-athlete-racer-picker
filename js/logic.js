@@ -6,8 +6,6 @@ import {SETS} from '../data/sets.js';
 export const STATE_VERSION = 3;
 export const MAX_PLAYERS = 500;
 export const PHASES = ['setup', 'draft', 'game'];
-export const OPTIONAL_SETS = SETS.filter(set => set.optional).map(set => set.id);
-const REQUIRED_SETS = SETS.filter(set => !set.optional).map(set => set.id);
 
 const RACER_IDS = new Set(RACERS.map(r => r.id));
 
@@ -16,8 +14,8 @@ export function defaultState() {
     version: STATE_VERSION,
     phase: 'setup',
     setup: {
-      count: 4, names: [], sets: Object.fromEntries(OPTIONAL_SETS.map(id => [id, false])), custom: '',
-      double: false, doubleAuto: true, races: 4, racesAuto: true,
+      count: 4, names: [], sets: Object.fromEntries(SETS.map(set => [set.id, set.on])), excluded: [], custom: '',
+      double: false, doubleAuto: true, races: 4,
     },
     racers: [], players: [], perRace: 1, races: 4,
     draft: null, history: [], game: null,
@@ -32,7 +30,7 @@ export function isValidState(s) {
   if (!isObject(s) || s.version !== STATE_VERSION || !PHASES.includes(s.phase)) return false;
   const c = s.setup;
   if (!isObject(c) || !isInt(c.count, 1, MAX_PLAYERS) || !Array.isArray(c.names) || !isObject(c.sets) ||
-      typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity)) return false;
+      !Array.isArray(c.excluded ?? []) || typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity)) return false;
   if (s.phase === 'setup') return true;
 
   const {racers, players, draft, game} = s;
@@ -57,6 +55,12 @@ export function isValidState(s) {
   return true;
 }
 
+// Fills in setup options that did not exist yet when the game was saved.
+export function withDefaults(s) {
+  const {setup} = defaultState();
+  return {...s, setup: {...setup, ...s.setup, sets: {...setup.sets, ...s.setup.sets}}};
+}
+
 // Only the players are carried over from a game saved by an older version.
 export function migrateOld(old) {
   const s = defaultState();
@@ -73,12 +77,24 @@ export function parseRoster(text) {
   return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
 
+// Racers of a set that take part in the game: the set is on and they were not taken out.
+export function racersInPlay(setup, setId) {
+  if (!setup.sets[setId]) return [];
+  const excluded = new Set(setup.excluded);
+  return RACERS.filter(r => r.set === setId && !excluded.has(r.id));
+}
+
 // Racers in play: {id} if it comes from a set, {name} if it was added by hand.
 export function racerPool(setup) {
   return [
-    ...RACERS.filter(r => REQUIRED_SETS.includes(r.set) || setup.sets[r.set]).map(r => ({id: r.id})),
+    ...SETS.flatMap(set => racersInPlay(setup, set.id)).map(r => ({id: r.id})),
     ...parseRoster(setup.custom).map(name => ({name})),
   ];
+}
+
+// Everyone needs a racer for every race (two with double racers).
+export function minRacers(races, players, perRace) {
+  return races * players * perRace;
 }
 
 export function maxRaces(racers, players, perRace) {

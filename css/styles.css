@@ -261,3 +261,16 @@ html:has(dialog[open]){overflow:hidden}
   .foot a,.foot summary{padding-block:8px}
   .foot a{display:inline-block}
 }
+
+/* Choosing which racers of a set are in play */
+#sets{gap:14px}
+.set{display:grid;gap:8px}
+.set>.check{font-weight:900}
+.picker{background:var(--paper)}
+.picker .row{margin:8px 0}
+.picks{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:4px 10px;max-height:320px;overflow-y:auto;padding-bottom:6px}
+.picks label{display:flex;align-items:center;gap:8px;min-height:44px;font-weight:700;cursor:pointer}
+.picks input{flex:none;width:20px;height:20px;accent-color:var(--hot)}
+.picks img{flex:none;width:36px;height:36px;object-fit:cover;border:2px solid var(--ink);border-radius:8px}
+.picks label:not(:has(:checked)){opacity:.55}
+.picks label:not(:has(:checked)) img{filter:grayscale(1)}
