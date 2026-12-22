@@ -1,5 +1,5 @@
 // ---------- localStorage persistence ----------
-import {isValidState, migrateOld} from './logic.js';
+import {isValidState, migrateOld, withDefaults} from './logic.js';
 
 const KEY = 'magical-athlete-reparto-v3';
 const OLD_KEYS = ['magical-athlete-reparto-v2', 'magical-athlete-reparto-v1'];
@@ -25,7 +25,7 @@ function read(key) {
 // Returns {state, notice}: state is null when starting from scratch.
 export function loadState() {
   const saved = read(KEY);
-  if (isValidState(saved)) return {state: saved, notice: null};
+  if (isValidState(saved)) return {state: withDefaults(saved), notice: null};
   if (saved !== null) return {state: null, notice: 'notice.discarded'};
   const old = OLD_KEYS.map(read).find(s => s?.setup);
   try { OLD_KEYS.forEach(key => localStorage.removeItem(key)); } catch { /* no access to localStorage */ }
