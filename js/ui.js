@@ -1,19 +1,23 @@
 // ---------- Interfaz ----------
-import {defaultState,numbered,parseRoster,maxRaces,targetHand,beginOrder,orderRemaining,orderAdd,orderUndo,beginDraft,pick,undoPick} from './logic.js';
+import {RACERS} from '../data/racers.js';
+import {OPTIONAL_SETS,defaultState,racerPool,maxRaces,targetHand,beginOrder,orderRemaining,orderAdd,orderUndo,beginDraft,pick,undoPick} from './logic.js';
 import {saveState,loadState} from './storage.js';
 
 var state;
+var BY_ID=new Map(RACERS.map(function(r){return [r.id,r]}));
+function racerName(i){var r=state.racers[i];return r.id?BY_ID.get(r.id).name:r.name}
 var PAWNS=['#E23A2E','#FFC72C','#3CCB8F','#FF8FC2','#4FA3F7','#FF8A2B','#9B7BF2','#B5DD4A'];
 var $=function(id){return document.getElementById(id)};
 function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
 function save(){saveState(state)}
 function pcolor(i){return PAWNS[i%PAWNS.length]}
 function pawn(i,big){return '<svg class="pawn'+(big?' big':'')+'" viewBox="0 0 20 26" aria-hidden="true" fill="'+pcolor(i)+'"><path d="M3 25c0-7 3-11 7-11s7 4 7 11z"/><circle cx="10" cy="7.5" r="5.5"/></svg>'}
-function pname(i){return esc(state.players[i].name)}
+function rawName(i){return state.players[i].name||'Jugador '+(i+1)}
+function pname(i){return esc(rawName(i))}
 function ptag(i){return pawn(i)+' '+pname(i)}
 function cardFace(id,extra){
   return '<span class="band" style="background-color:hsl('+((id*47+12)%360)+' 88% 64%)"><span class="num">'+(id+1)+'</span></span>'+
-    '<span class="body"><span class="nm">'+esc(state.racers[id])+'</span>'+(extra||'')+'</span>';
+    '<span class="body"><span class="nm">'+esc(racerName(id))+'</span>'+(extra||'')+'</span>';
 }
 
 function render(){
@@ -34,13 +38,14 @@ function render(){
 function renderSetup(full){
   var c=state.setup;
   if(full){
-    $('players-count').value=c.count;$('roster').value=c.roster;
+    $('players-count').value=c.count;$('custom').value=c.custom;
+    OPTIONAL_SETS.forEach(function(k){$('set-'+k).checked=c.sets[k]});
     $('mode-seat').checked=c.mode==='seat';$('mode-random').checked=c.mode==='random';
     drawNames();
   }
   if(c.doubleAuto)c.double=c.count<=3;
   $('double').checked=c.double;
-  var R=parseRoster(c.roster).length,per=c.double?2:1,max=maxRaces(R,c.count,per);
+  var R=racerPool(c).length,per=c.double?2:1,max=maxRaces(R,c.count,per);
   if(c.racesAuto)c.races=Math.min(4,Math.max(1,max));
   if(max>=1&&c.races>max)c.races=max;
   if(c.races<1)c.races=1;
@@ -50,7 +55,7 @@ function renderSetup(full){
   $('races-max').textContent=max>=1?'máximo '+max+' con '+c.count+' jugadores':'';
   var sum=$('setup-sum'),ok=max>=1&&c.count>=2;
   if(c.count<2)sum.textContent='Hacen falta al menos 2 jugadores.';
-  else if(!ok)sum.textContent='No alcanzan los corredores: '+c.count+' jugadores necesitan al menos '+(c.count*per)+' y hay '+R+'. Agregá corredores o bajá la cantidad de jugadores.';
+  else if(!ok)sum.textContent='No alcanzan los corredores: '+c.count+' jugadores necesitan al menos '+(c.count*per)+' y hay '+R+'. Sumá una expansión, agregá corredores o bajá la cantidad de jugadores.';
   else sum.textContent='Cada jugador termina con '+(c.races*per)+' corredores'+(per===2?' (2 por carrera)':'')+'. Se reparten '+(c.races*per*c.count)+' de '+R+'.';
   sum.classList.toggle('bad',!ok);
   $('start').disabled=!ok;
@@ -67,16 +72,13 @@ $('players-count').addEventListener('input',function(e){
   state.setup.count=Math.min(n,500);drawNames();renderSetup();
 });
 $('names').addEventListener('input',function(e){var i=+e.target.id.split('-')[1];state.setup.names[i]=e.target.value;save()});
-$('roster').addEventListener('input',function(e){state.setup.roster=e.target.value;renderSetup()});
+$('custom').addEventListener('input',function(e){state.setup.custom=e.target.value;renderSetup()});
+OPTIONAL_SETS.forEach(function(k){$('set-'+k).addEventListener('change',function(e){state.setup.sets[k]=e.target.checked;renderSetup()})});
 $('double').addEventListener('change',function(e){state.setup.double=e.target.checked;state.setup.doubleAuto=false;renderSetup()});
 $('races').addEventListener('input',function(e){var n=parseInt(e.target.value,10);if(!(n>=1))return;state.setup.races=n;state.setup.racesAuto=false;renderSetup()});
 $('races').addEventListener('blur',function(){$('races').value=state.setup.races});
 $('mode-seat').addEventListener('change',function(){state.setup.mode='seat';renderSetup()});
 $('mode-random').addEventListener('change',function(){state.setup.mode='random';renderSetup()});
-$('gen').addEventListener('click',function(){
-  var n=parseInt($('gen-count').value,10);if(!(n>=1))return;
-  state.setup.roster=numbered(Math.min(n,5000));$('roster').value=state.setup.roster;renderSetup();
-});
 $('start').addEventListener('click',function(){beginOrder(state);render();scrollTo(0,0)});
 
 // --- 2 Orden ---
@@ -120,7 +122,7 @@ function renderDraft(){
   h+='<div class="row"><button class="btn" id="undo"'+(s.history.length?'':' disabled')+'>Deshacer la última elección</button><span class="onbg">Quedan '+d.deck.length+' en el mazo</span></div>';
   h+='<div class="panel hands">'+s.order.map(function(p){
     var pl=s.players[p];
-    return '<div class="hand"><b>'+ptag(p)+' <span class="muted">'+pl.hand.length+'/'+T+'</span></b>'+pl.hand.map(function(id){return '<span class="chip">'+(id+1)+' · '+esc(s.racers[id])+'</span>'}).join('')+'</div>';
+    return '<div class="hand"><b>'+ptag(p)+' <span class="muted">'+pl.hand.length+'/'+T+'</span></b>'+pl.hand.map(function(id){return '<span class="chip">'+(id+1)+' · '+esc(racerName(id))+'</span>'}).join('')+'</div>';
   }).join('')+'</div>';
   $('p-draft').innerHTML=h;
 }
@@ -146,14 +148,14 @@ function renderGame(){
     var pl=s.players[p];
     var cards=pl.hand.map(function(id){
       var used=g.used[id],open=g.showAll||g.shown[id]||used;
-      if(!open)return '<div class="slot"><button class="bib back" data-flip="'+id+'" aria-label="Ver corredor oculto de '+esc(pl.name)+'"><span class="num">?</span><span class="nm">Tocar para ver</span></button></div>';
+      if(!open)return '<div class="slot"><button class="bib back" data-flip="'+id+'" aria-label="Ver corredor oculto de '+pname(p)+'"><span class="num">?</span><span class="nm">Tocar para ver</span></button></div>';
       return '<div class="slot"><button class="bib'+(used?' used':'')+'" data-flip="'+id+'">'+cardFace(id,used?'<span class="tag" style="padding-left:9px">Corrió · carrera '+used+'</span>':'')+'</button>'+
         '<button class="btn sm" data-use="'+id+'">'+(used?'Desmarcar':'Corre en carrera '+g.race)+'</button></div>';
     }).join('');
-    return '<div class="panel player" style="--pc:'+pcolor(p)+'"><div class="player-head"><h3>'+pawn(p,true)+esc(pl.name)+'</h3><div class="score">'+
-      '<button class="btn sm" data-score="'+p+'" data-d="-1" aria-label="Restar 1 punto a '+esc(pl.name)+'">−1</button>'+
-      '<input type="number" id="score-'+p+'" value="'+esc(pl.score)+'" aria-label="Puntos de '+esc(pl.name)+'">'+
-      '<button class="btn sm go" data-score="'+p+'" data-d="1" aria-label="Sumar 1 punto a '+esc(pl.name)+'">+1</button></div></div>'+
+    return '<div class="panel player" style="--pc:'+pcolor(p)+'"><div class="player-head"><h3>'+pawn(p,true)+pname(p)+'</h3><div class="score">'+
+      '<button class="btn sm" data-score="'+p+'" data-d="-1" aria-label="Restar 1 punto a '+pname(p)+'">−1</button>'+
+      '<input type="number" id="score-'+p+'" value="'+esc(pl.score)+'" aria-label="Puntos de '+pname(p)+'">'+
+      '<button class="btn sm go" data-score="'+p+'" data-d="1" aria-label="Sumar 1 punto a '+pname(p)+'">+1</button></div></div>'+
       '<div class="bibs">'+cards+'</div></div>';
   }).join('');
   $('p-game').innerHTML=h;
@@ -185,6 +187,9 @@ $('reset-yes').addEventListener('click',function(){
 });
 
 export function start(){
-  state=loadState()||defaultState();
+  var saved=loadState();
+  state=saved.state||defaultState();
+  $('notice').hidden=!saved.migrated;
   render();
 }
+$('notice-close').addEventListener('click',function(){$('notice').hidden=true});

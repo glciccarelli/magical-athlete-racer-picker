@@ -1,23 +1,40 @@
 // ---------- Lógica pura (sin DOM) ----------
+import {RACERS} from '../data/racers.js';
+
+export const STATE_VERSION=2;
+// El juego base siempre se juega; el resto es opcional.
+export const OPTIONAL_SETS=['second-wind','extra-mile'];
+
 export function defaultState(){
-  return {phase:'setup',
-    setup:{count:4,names:[],roster:numbered(36),double:false,doubleAuto:true,races:4,racesAuto:true,mode:'seat'},
+  return {version:STATE_VERSION,phase:'setup',
+    setup:{count:4,names:[],sets:{'second-wind':false,'extra-mile':false},custom:'',double:false,doubleAuto:true,races:4,racesAuto:true,mode:'seat'},
     racers:[],players:[],order:[],perRace:1,races:4,
     draft:null,history:[],game:null};
 }
-export function numbered(n){var a=[];for(var i=1;i<=n;i++)a.push('Corredor '+i);return a.join('\n')}
 export function parseRoster(t){return String(t||'').split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean)}
+// Corredores en juego: {id} si es de un set, {name} si lo agregaron a mano.
+export function racerPool(setup){
+  return RACERS.filter(function(r){return r.set==='base'||setup.sets[r.set]}).map(function(r){return {id:r.id}})
+    .concat(parseRoster(setup.custom).map(function(name){return {name:name}}));
+}
+// De una partida v1 solo se rescatan los jugadores.
+export function migrateV1(old){
+  var s=defaultState(),c=(old&&old.setup)||{};
+  if(Number.isInteger(c.count)&&c.count>=2&&c.count<=500)s.setup.count=c.count;
+  if(Array.isArray(c.names))s.setup.names=c.names.slice(0,s.setup.count).map(function(n){return typeof n==='string'?n:''});
+  return s;
+}
 export function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
 export function maxRaces(racers,players,perRace){return Math.floor(racers/(players*perRace))}
 export function targetHand(s){return s.races*s.perRace}
 
 export function beginOrder(s){
   var c=s.setup,P=c.count;
-  s.racers=parseRoster(c.roster);
+  s.racers=racerPool(c);
   s.perRace=c.double?2:1;
   s.races=c.races;
   s.players=[];
-  for(var i=0;i<P;i++)s.players.push({name:(c.names[i]||'').trim()||('Jugador '+(i+1)),hand:[],score:0});
+  for(var i=0;i<P;i++)s.players.push({name:(c.names[i]||'').trim(),hand:[],score:0});
   var all=s.players.map(function(_,i){return i});
   s.order=c.mode==='random'?shuffle(all):[all[Math.floor(Math.random()*P)]];
   s.draft=null;s.history=[];s.game=null;s.phase='order';
