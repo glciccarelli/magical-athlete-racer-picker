@@ -10,49 +10,49 @@ const placeholders = text => [...new Set(text.match(/\{\w+\}/g))].sort();
 const translations = Object.entries(LANGS).filter(([code]) => code !== 'en');
 
 for (const [code, lang] of translations) {
-  test(`${code}: tiene todas las claves de en, con los mismos valores`, () => {
+  test(`${code}: has every key from en, with the same placeholders`, () => {
     for (const [key, text] of Object.entries(LANGS.en.ui)) {
       assert.ok(key in lang.ui, key);
       assert.deepEqual(placeholders(lang.ui[key]), placeholders(text), key);
     }
   });
 
-  test(`${code}: traduce los 72 oficiales y ninguno de Extra Mile`, () => {
+  test(`${code}: translates the 72 official racers and none from Extra Mile`, () => {
     assert.deepEqual(Object.keys(lang.racers).sort(), official.map(r => r.id).sort());
     for (const [id, r] of Object.entries(lang.racers)) assert.ok(r.name && r.power && r.rule, id);
     assert.equal(new Set(Object.values(lang.racers).map(r => r.name)).size, official.length);
   });
 
-  test(`${code}: traduce todas las interacciones`, () => {
+  test(`${code}: translates every interaction`, () => {
     assert.deepEqual(Object.keys(lang.interactions).sort(), INTERACTIONS.map(x => x.id).sort());
   });
 
-  test(`${code}: las reglas conservan los números del original`, () => {
+  test(`${code}: rules keep the numbers of the original`, () => {
     const digits = text => (text.match(/\d+/g) || []).sort().join();
     for (const r of official) assert.equal(digits(lang.racers[r.id].rule), digits(r.rule), r.id);
   });
 }
 
-test('todo data-i18n del HTML existe', () => {
+test('every data-i18n key in the HTML exists', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]);
   assert.ok(keys.length > 20);
   for (const key of keys) assert.ok(key in LANGS.en.ui, key);
 });
 
-test('toda clave usada en ui.js existe', () => {
+test('every key used in ui.js exists', () => {
   const js = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
   for (const [, key] of js.matchAll(/'((?:setup|order|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
-test('pickLang: elección guardada, navegador, inglés', () => {
+test('pickLang: saved choice, then browser, then English', () => {
   assert.equal(pickLang('en', ['es-AR']), 'en');
   assert.equal(pickLang(null, ['pt-BR', 'es-AR', 'en']), 'es');
   assert.equal(pickLang(null, ['fr']), 'en');
   assert.equal(pickLang('xx', []), 'en');
 });
 
-test('textos según el idioma, Extra Mile siempre en inglés', () => {
+test('texts follow the language, Extra Mile always in English', () => {
   const box = RACERS.find(r => r.id === 'box');
   const hare = RACERS.find(r => r.id === 'hare');
   setLang('es');

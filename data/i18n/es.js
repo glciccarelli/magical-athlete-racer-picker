@@ -1,7 +1,7 @@
-// Español. Los corredores de Extra Mile quedan en inglés a propósito.
-// Nombres, poderes, reglas e interacciones son TRADUCCIÓN PROPIA: no encontramos textos
-// oficiales en español al escribirlos. Para corregir uno, editar acá por su id.
-// {x} se reemplaza por un valor; la variante "_one" se usa cuando n es 1.
+// Spanish. Extra Mile racers are left in English on purpose.
+// Names, powers, rules and interactions are OUR OWN TRANSLATION: no official Spanish
+// texts were found when writing them. To fix one, edit it here by its id.
+// {x} is replaced by a value; the "_one" variant is used when n is 1.
 export default {
   label: 'Español',
   ui: {

@@ -1,6 +1,6 @@
-// ---------- Idiomas ----------
-// Para sumar uno: crear data/i18n/<código>.js con la forma de es.js y agregarlo a LANGS.
-// Lo que falte en un idioma se muestra en inglés.
+// ---------- Languages ----------
+// To add one: create data/i18n/<code>.js shaped like es.js and add it to LANGS.
+// Anything missing in a language falls back to English.
 import en from '../data/i18n/en.js';
 import es from '../data/i18n/es.js';
 
@@ -14,7 +14,7 @@ export function setLang(lang) {
   current = Object.hasOwn(LANGS, lang) ? lang : FALLBACK;
 }
 
-// Primero lo que eligió la persona, después el idioma del navegador, después inglés.
+// The user's own choice first, then the browser language, then English.
 export function pickLang(saved, preferred = []) {
   const codes = [saved, ...preferred].filter(Boolean).map(code => code.toLowerCase().split('-')[0]);
   return codes.find(code => Object.hasOwn(LANGS, code)) ?? FALLBACK;
@@ -26,7 +26,7 @@ export function t(key, params = {}) {
   return text.replace(/\{(\w+)\}/g, (all, name) => (name in params ? params[name] : all));
 }
 
-// Textos de un corredor y el idioma en que quedaron.
+// A racer's texts and the language they ended up in.
 export function racerText(racer) {
   const translated = LANGS[current].racers?.[racer.id];
   return translated ? {...translated, lang: current} : {name: racer.name, power: racer.power, rule: racer.rule, lang: FALLBACK};
