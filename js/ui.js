@@ -359,6 +359,19 @@ function bindPhase(id, onClick) {
   });
 }
 
+// The header stays in view while scrolling. On small screens only its last row does, so
+// CSS needs to know how much of the header can slide out and how tall the rest is.
+function trackHeader() {
+  const top = $('top');
+  const update = () => {
+    const hidden = Math.max(0, $('racers-open').offsetTop - 8);
+    document.documentElement.style.setProperty('--top-hidden', `${hidden}px`);
+    document.documentElement.style.setProperty('--top-stuck', `${top.offsetHeight - hidden}px`);
+  };
+  new ResizeObserver(update).observe(top);
+  update();
+}
+
 function bindReset() {
   const confirming = on => {
     $('reset').hidden = on;
@@ -383,6 +396,7 @@ export function start() {
   $('p-game').addEventListener('change', onScoreChange);
   bindReset();
   bindBrowser($('racers-open'));
+  trackHeader();
   $('notice-close').addEventListener('click', () => showNotice(null));
   showNotice(notice);
   render();
