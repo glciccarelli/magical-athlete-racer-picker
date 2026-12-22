@@ -14,13 +14,13 @@ button,input,textarea{font:inherit;color:inherit}
 .top{background:var(--sun);border-bottom:4px solid var(--ink)}
 .top::after{content:"";display:block;height:20px;border-top:4px solid var(--ink);background:conic-gradient(var(--ink) 25%,var(--paper) 0 50%,var(--ink) 0 75%,var(--paper) 0) 0 0/20px 20px}
 .top-in{max-width:1040px;margin:0 auto;padding:20px 20px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
-.top h1{font-size:clamp(30px,6vw,52px);color:var(--card);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:rotate(-2deg)}
+.top h1{font-size:clamp(26px,5vw,46px);color:var(--card);-webkit-text-stroke:2px var(--ink);paint-order:stroke fill;text-shadow:4px 4px 0 var(--ink);transform:rotate(-2deg)}
 .top p{margin:8px 0 0;font-weight:900}
 .steps{display:flex;gap:8px;list-style:none;margin:0;padding:0;flex-wrap:wrap}
 .steps li{font-weight:900;font-size:13px;padding:6px 10px;border:3px solid var(--ink);border-radius:10px;background:var(--card);opacity:.6}
 .steps li.on{background:var(--hot);color:var(--paper);opacity:1;box-shadow:3px 3px 0 var(--ink);transform:translateY(-2px)}
 .btn{border:3px solid var(--ink);background:var(--card);color:var(--ink);border-radius:14px;padding:9px 18px;font-weight:900;cursor:pointer;box-shadow:4px 4px 0 var(--ink);transition:transform .08s,box-shadow .08s}
-.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+@media (hover:hover){.btn:hover:not(:disabled){transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}}
 .btn:active:not(:disabled){transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
 .btn:disabled{opacity:.45;cursor:not-allowed}
 .btn.go{background:var(--sun)}
@@ -70,7 +70,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .bib{display:flex;flex-direction:column;padding:0;overflow:hidden;min-height:150px;width:100%;text-align:center;color:var(--ink);background:var(--card);border:4px solid var(--ink);border-radius:16px;box-shadow:5px 5px 0 var(--ink);cursor:pointer;transition:transform .12s,box-shadow .12s}
 .bibs>:nth-child(odd) .bib,.bibs>.bib:nth-child(odd){rotate:-1deg}
 .bibs>:nth-child(3n) .bib,.bibs>.bib:nth-child(3n){rotate:1.2deg}
-.bib:hover:not(:disabled){transform:translateY(-6px) scale(1.03);box-shadow:8px 10px 0 var(--ink)}
+@media (hover:hover){.bib:hover:not(:disabled){transform:translateY(-6px) scale(1.03);box-shadow:8px 10px 0 var(--ink)}}
 .bib .band{display:grid;place-items:center;height:70px;border-bottom:4px solid var(--ink);background-image:radial-gradient(circle at 20% 30%,rgba(255,255,255,.55) 0 7px,transparent 8px),radial-gradient(circle at 82% 70%,rgba(255,255,255,.4) 0 5px,transparent 6px)}
 .bib .num{font-family:var(--display);font-size:26px;line-height:1;background:var(--paper);border:3px solid var(--ink);border-radius:50%;min-width:48px;height:48px;padding:0 6px;display:grid;place-items:center;font-variant-numeric:tabular-nums}
 .bib .body{flex:1;display:grid;gap:4px;align-content:center;justify-items:center;padding:8px 8px 10px}
@@ -89,7 +89,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 
 .podium{display:flex;flex-wrap:wrap;gap:10px;list-style:none;margin:0;padding:0}
 .podium li{display:flex;align-items:center;gap:8px;font-weight:900;border-radius:999px;padding:4px 14px 4px 4px;background:var(--card);color:var(--ink);border:3px solid var(--ink);font-variant-numeric:tabular-nums}
-.podium .medal{font-family:var(--display);width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;background:var(--paper);font-size:14px}
+.podium .medal{flex:none;font-family:var(--display);width:30px;height:30px;border-radius:50%;border:3px solid var(--ink);display:grid;place-items:center;background:var(--paper);font-size:14px}
 .podium li:nth-child(1) .medal{background:#FFC933}
 .podium li:nth-child(2) .medal{background:#D5D9E6}
 .podium li:nth-child(3) .medal{background:#E59A5B}
@@ -145,3 +145,63 @@ h2:focus{outline:none}
 .bib .sizer{visibility:hidden;flex:1;align-self:stretch;display:flex;flex-direction:column}
 .bib .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
 .slot>.btn,.slot>.notes{align-self:start}
+
+.sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
+h2,h3,.btn,.order li,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width:0}
+
+/* ---------- Responsive ---------- */
+/* Tablets and phones: landscape cards (art on the left), so more of them fit on screen */
+@media (max-width:1000px){
+  .bibs{grid-template-columns:repeat(auto-fill,minmax(min(100%,290px),1fr))}
+  .bib,.bib .sizer{flex-direction:row;text-align:left}
+  .bib{min-height:132px}
+  .bib .sizer{min-width:0}
+  .bibs>:nth-child(n) .bib{rotate:none}
+  .bib .art,.bib .band{position:relative;flex:none;width:36%;max-width:140px;height:auto;border-bottom:0;border-right:4px solid var(--ink)}
+  .bib .art img{position:absolute;inset:0}
+  .bib .body{justify-items:start;min-width:0}
+}
+
+/* Phones */
+@media (max-width:600px){
+  .wrap{padding:0 14px 48px}
+  .top-in{padding:12px 14px;gap:10px;flex-wrap:wrap}
+  .top p{display:none}
+  .top h1{font-size:min(26px,7.2vw)}
+  .top-tools{display:contents}
+  .steps{order:1;flex:1 0 100%;flex-wrap:nowrap;gap:6px}
+  .steps li{flex:1;text-align:center;padding:5px 4px;white-space:nowrap}
+  #reset-box{order:2;flex:1 0 100%}
+  .top::after{height:12px;background-size:12px 12px}
+  section.phase{padding-top:20px;gap:16px}
+  .panel{padding:14px;border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
+  .setup-grid,.bibs{gap:16px}
+  #start,#draw{width:100%}
+  /* Whose turn it is stays in view while scrolling through the racers */
+  .turn{position:sticky;top:0;z-index:2;gap:2px 12px;margin:0 -14px;padding:8px 14px;background:var(--bg);border-bottom:3px solid var(--ink)}
+  .turn h2{max-width:100%;padding-bottom:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+  .turn .lead{font-size:14px}
+  .seq{gap:6px}
+  .seq li{font-size:13px;padding:1px 9px 1px 6px}
+  .racebar .row{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:10px}
+  .player-head h3{font-size:22px}
+  .score input{width:68px}
+  .hand b{flex-basis:100%}
+}
+
+/* Phones held sideways: keep the header short */
+@media (max-height:500px) and (min-width:601px){
+  .top-in{padding:10px 20px}
+  .top h1{font-size:26px}
+  .top p{display:none}
+}
+
+/* Fingers need bigger targets than a mouse pointer; 16px stops iOS from zooming into fields */
+@media (pointer:coarse){
+  .btn,.btn.sm,.lang select,input[type=number],input[type=text]{min-height:44px}
+  .btn.sm{min-width:44px}
+  .lang select{font-size:16px}
+  .notes summary{padding:13px 0}
+  .notes{padding-block:0}
+  .foot a{display:inline-block;padding:8px 0}
+}
