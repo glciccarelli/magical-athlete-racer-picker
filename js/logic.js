@@ -14,7 +14,7 @@ export function defaultState() {
     version: STATE_VERSION,
     phase: 'setup',
     setup: {
-      count: 4, names: [], sets: Object.fromEntries(SETS.map(set => [set.id, set.on])), excluded: [], custom: '',
+      count: 4, names: [], sets: Object.fromEntries(SETS.map(set => [set.id, set.on])), excluded: [],
       double: false, doubleAuto: true, races: 4,
     },
     racers: [], players: [], perRace: 1, races: 4,
@@ -30,14 +30,14 @@ export function isValidState(s) {
   if (!isObject(s) || s.version !== STATE_VERSION || !PHASES.includes(s.phase)) return false;
   const c = s.setup;
   if (!isObject(c) || !isInt(c.count, 1, MAX_PLAYERS) || !Array.isArray(c.names) || !isObject(c.sets) ||
-      !Array.isArray(c.excluded ?? []) || typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity)) return false;
+      !Array.isArray(c.excluded ?? []) || !isInt(c.races, 1, Infinity)) return false;
   if (s.phase === 'setup') return true;
 
   const {racers, players, draft, game} = s;
   if (![racers, players, s.history].every(Array.isArray)) return false;
   const isRacer = i => isInt(i, 0, racers.length - 1);
   const isPlayer = i => isInt(i, 0, players.length - 1);
-  if (!racers.every(r => isObject(r) && (r.id ? RACER_IDS.has(r.id) : typeof r.name === 'string')) ||
+  if (!racers.every(r => isObject(r) && RACER_IDS.has(r.id)) ||
       players.length < 2 || !players.every(p => isObject(p) && Array.isArray(p.hand) && p.hand.every(isRacer)) ||
       !isInt(s.races, 1, Infinity) || !isInt(s.perRace, 1, 2)) return false;
   if (s.phase === 'draft') {
@@ -53,6 +53,11 @@ export function isValidState(s) {
     return isObject(game) && isObject(game.shown) && isObject(game.used) && isInt(game.race, 1, s.races);
   }
   return true;
+}
+
+// Older versions let players type in their own racers. They have a name but no id.
+export function hasCustomRacers(s) {
+  return Boolean(s?.setup) && Array.isArray(s.racers) && s.racers.some(r => isObject(r) && !r.id);
 }
 
 // Fills in setup options that did not exist yet when the game was saved.
@@ -73,10 +78,6 @@ export function migrateOld(old) {
 }
 
 // ---------- Table ----------
-export function parseRoster(text) {
-  return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
-}
-
 // Racers of a set that take part in the game: the set is on and they were not taken out.
 export function racersInPlay(setup, setId) {
   if (!setup.sets[setId]) return [];
@@ -84,12 +85,8 @@ export function racersInPlay(setup, setId) {
   return RACERS.filter(r => r.set === setId && !excluded.has(r.id));
 }
 
-// Racers in play: {id} if it comes from a set, {name} if it was added by hand.
 export function racerPool(setup) {
-  return [
-    ...SETS.flatMap(set => racersInPlay(setup, set.id)).map(r => ({id: r.id})),
-    ...parseRoster(setup.custom).map(name => ({name})),
-  ];
+  return SETS.flatMap(set => racersInPlay(setup, set.id)).map(r => ({id: r.id}));
 }
 
 // Everyone needs a racer for every race (two with double racers).

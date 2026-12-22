@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../js/logic.js';
 
-function game(count, {races = 4, double = false, sets = {base: true, 'second-wind': true, 'extra-mile': false}, custom = ''} = {}) {
+function game(count, {races = 4, double = false, sets = {base: true, 'second-wind': true, 'extra-mile': false}} = {}) {
   const s = L.defaultState();
-  Object.assign(s.setup, {count, races, double, sets, custom});
+  Object.assign(s.setup, {count, races, double, sets});
   L.beginDraft(s);
   return s;
 }
@@ -23,10 +23,6 @@ test('maxRaces', () => {
   assert.equal(L.maxRaces(36, 4, 1), 9);
   assert.equal(L.maxRaces(36, 3, 2), 6);
   assert.equal(L.maxRaces(3, 4, 1), 0);
-});
-
-test('parseRoster ignores blank lines and spaces', () => {
-  assert.deepEqual(L.parseRoster(' A \n\n\r\nB'), ['A', 'B']);
 });
 
 test('the draw winner starts, then seating order wraps around and comes back', () => {
@@ -120,7 +116,7 @@ test('undo restores the previous state and a taken card cannot be picked', () =>
 });
 
 test('set selection: the pool and the maximum are recalculated', () => {
-  const pool = (sets, custom = '') => L.racerPool({sets: {base: true, ...sets}, custom});
+  const pool = sets => L.racerPool({sets: {base: true, ...sets}});
   const max = sets => L.maxRaces(pool(sets).length, 4, 1);
   assert.equal(pool({}).length, 36);
   assert.equal(pool({'second-wind': true}).length, 72);
@@ -129,10 +125,13 @@ test('set selection: the pool and the maximum are recalculated', () => {
   assert.deepEqual([max({}), max({'second-wind': true}), max({'extra-mile': true})], [9, 18, 17]);
 });
 
-test('custom racers are added to the deck', () => {
-  const pool = L.racerPool({sets: {base: true}, custom: 'My dog\n\nMy cat'});
-  assert.equal(pool.length, 38);
-  assert.deepEqual(pool.slice(-2), [{name: 'My dog'}, {name: 'My cat'}]);
+test('a game with hand-typed racers from an older version is recognised, not accepted', () => {
+  const s = game(4);
+  assert.equal(L.hasCustomRacers(s), false);
+  s.racers.push({name: 'My dog'});
+  assert.equal(L.isValidState(s), false);
+  assert.equal(L.hasCustomRacers(s), true);
+  assert.equal(L.hasCustomRacers(null), false);
 });
 
 test('an older game keeps only the player count and names', () => {
@@ -145,14 +144,13 @@ test('an older game keeps only the player count and names', () => {
 });
 
 test('interactions only with racers in play, general ones first', () => {
-  const base = L.racerPool({sets: {base: true}, custom: ''});
-  const all = L.racerPool({sets: {base: true, 'second-wind': true}, custom: ''});
+  const base = L.racerPool({sets: {base: true}});
+  const all = L.racerPool({sets: {base: true, 'second-wind': true}});
   const inBase = L.interactionsFor('baba-yaga', base);
   const inAll = L.interactionsFor('baba-yaga', all);
   assert.ok(inBase[0].general);
   assert.ok(!inBase.some(x => x.racers.includes('kraken')));
   assert.ok(inAll.some(x => x.racers.includes('kraken')));
-  assert.deepEqual(L.interactionsFor(undefined, [{name: 'Custom'}]), []);
 });
 
 test('isValidState accepts every real phase and rejects broken states', () => {
@@ -191,10 +189,10 @@ test('racers start visible, single cards can be flipped, and used ones stay visi
 });
 
 test('any set can be turned off, official ones included', () => {
-  const pool = L.racerPool({sets: {base: false, 'second-wind': false, 'extra-mile': true}, custom: 'My dog'});
-  assert.equal(pool.length, 33);
+  const pool = L.racerPool({sets: {base: false, 'second-wind': false, 'extra-mile': true}});
+  assert.equal(pool.length, 32);
   assert.ok(!pool.some(r => r.id === 'alchemist'));
-  assert.equal(L.racerPool({sets: {}, custom: ''}).length, 0);
+  assert.equal(L.racerPool({sets: {}}).length, 0);
 });
 
 test('single racers can be taken out of any set and are never dealt', () => {

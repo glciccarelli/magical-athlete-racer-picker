@@ -24,8 +24,6 @@ export default {
     'setup.doubleHint': 'Two racers per race. Turns on by itself with 3 players or fewer.',
     'setup.races': 'Races',
     'setup.sets': 'Racers in play',
-    'setup.custom': 'Your own racers',
-    'setup.customHint': 'Optional, one per line. They are added to the deck.',
     'setup.max': 'up to {max} with {count} players',
     'setup.playerName': 'Player {n}',
     'setup.playerLabel': 'Name of player {n}',
