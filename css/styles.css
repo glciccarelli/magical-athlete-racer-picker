@@ -57,7 +57,9 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .lead{font-size:20px;margin:0;font-weight:700}
 .lead b{font-family:var(--display);font-weight:400;color:var(--pop);font-size:1.5em;text-shadow:var(--h-shadow)}
 .order{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:14px}
-.order li{display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:6px 16px 6px 6px;font-weight:900;box-shadow:4px 4px 0 var(--ink)}
+.order button{font:inherit;cursor:pointer;text-align:left;display:flex;align-items:center;gap:8px;background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:14px;padding:6px 16px 6px 6px;font-weight:900;box-shadow:4px 4px 0 var(--ink)}
+.order button:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+@media (hover:hover){.order button:hover{background:var(--sun)}}
 .order .pos{font-family:var(--display);background:var(--ink);color:var(--paper);min-width:36px;height:36px;border-radius:9px;display:grid;place-items:center}
 
 .turn,.racebar{display:flex;flex-wrap:wrap;gap:10px 24px;align-items:center;justify-content:space-between}
@@ -150,7 +152,7 @@ h2:focus{outline:none}
 .slot>.btn,.slot>.notes{align-self:start}
 
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
-h2,h3,.btn,.order li,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width:0}
+h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width:0}
 
 /* ---------- Responsive ---------- */
 /* Tablets and phones: landscape cards (art on the left), so more of them fit on screen */

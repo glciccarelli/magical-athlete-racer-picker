@@ -105,7 +105,8 @@ export function shuffle(list) {
 }
 
 // ---------- Draft ----------
-// Players are stored in seating order, which is chosen once. Every round draws a new starter.
+// Players are stored in seating order, which is chosen once. Every round gets a new starter,
+// either drawn or picked by the players.
 export function beginDraft(s) {
   const c = s.setup;
   s.racers = racerPool(c);
@@ -119,9 +120,11 @@ export function beginDraft(s) {
   nextRound(s);
 }
 
-// Leaves the round waiting for its draw: no starter and no racers on the table yet.
+// A round waiting for its starter has no racers on the table yet.
+const waitingRound = () => ({table: [], seq: [], pos: 0, starter: null});
+
 function nextRound(s) {
-  Object.assign(s.draft, {table: [], seq: [], pos: 0, starter: null});
+  Object.assign(s.draft, waitingRound());
   s.draft.round++;
 }
 
@@ -130,7 +133,8 @@ export function seatsFrom(starter, count) {
   return Array.from({length: count}, (_, i) => (starter + i) % count);
 }
 
-export function drawStarter(s, starter = Math.floor(Math.random() * s.players.length)) {
+// Without an explicit starter, one is drawn at random.
+export function startRound(s, starter = Math.floor(Math.random() * s.players.length)) {
   const d = s.draft;
   if (d.starter !== null) return;
   const seats = seatsFrom(starter, s.players.length);
@@ -138,6 +142,15 @@ export function drawStarter(s, starter = Math.floor(Math.random() * s.players.le
   d.starter = starter;
   d.table = d.deck.splice(0, 2 * seats.length).map(id => ({id, by: null}));
   d.seq = each === 2 ? [...seats, ...seats.slice().reverse()] : seats;
+}
+
+// Goes back to choosing the starter, only before the first pick. The same racers go back on
+// top of the deck, so this cannot be used to get different ones.
+export function undoStart(s) {
+  const d = s.draft;
+  if (d.starter === null || d.pos > 0) return;
+  d.deck.unshift(...d.table.map(card => card.id));
+  Object.assign(d, waitingRound());
 }
 
 export function pick(s, tableIdx) {

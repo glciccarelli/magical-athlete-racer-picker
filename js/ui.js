@@ -2,8 +2,8 @@
 import {RACERS} from '../data/racers.js';
 import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
 import {
-  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, drawStarter, interactionsFor, isCardVisible,
-  maxRaces, pick, racerPool, targetHand, undoPick,
+  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
+  maxRaces, pick, racerPool, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
 import {loadLang, loadState, saveLang, saveState} from './storage.js';
 
@@ -206,15 +206,17 @@ function handsPanel() {
 
 const totalRounds = () => Math.ceil(targetHand(state) / 2);
 
-// Every round starts here: the seats are fixed, the starter is drawn again.
+// Every round starts here: the seats are fixed, the starter is drawn or picked again.
 function renderDraw() {
   const {draft: d, history, players} = state;
   $('p-draft').innerHTML =
     `<h2 tabindex="-1">${t('draw.title', {round: `<span>${d.round}</span>`, rounds: totalRounds()})}</h2>` +
     `<p class="lead sm">${t('draw.hint')}</p>` +
-    `<ol class="order">${players.map((_, p) => `<li><span class="pos">${p + 1}</span>${playerTag(p)}</li>`).join('')}</ol>` +
+    `<div class="row">${button('draw', t('draw.go'), {cls: 'go'})}</div>` +
+    `<p class="lead sm" id="choose-label">${t('draw.choose')}</p>` +
+    `<ol class="order" aria-labelledby="choose-label">${players.map((_, p) =>
+      `<li><button data-starter="${p}"><span class="pos">${p + 1}</span><span>${playerTag(p)}</span></button></li>`).join('')}</ol>` +
     '<div class="row">' +
-    button('draw', t('draw.go'), {cls: 'go'}) +
     (history.length ? button('undo', t('draft.undo')) : button('draft-back', t('draw.back'), {cls: 'ghost'})) +
     '</div>' +
     (history.length ? handsPanel() : '');
@@ -234,6 +236,7 @@ function renderDraft() {
     `<div class="turn"><h2 tabindex="-1">${pawn(current, true)} ${t('draft.turn', {name: `<span>${playerName(current)}</span>`})}</h2>` +
     `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: totalRounds(), name: playerName(d.starter), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
     `<ol class="seq">${d.seq.map((p, i) => `<li class="${seqClass(i)}">${playerTag(p)}</li>`).join('')}</ol>` +
+    (d.pos === 0 ? `<div class="row">${button('undo-start', t('draft.changeStarter'), {cls: 'sm'})}</div>` : '') +
     `<div class="bibs">${table.join('')}</div>` +
     `<div class="row">${button('undo', t('draft.undo'), {disabled: !history.length})}<span class="onbg">${t('draft.deck', {n: d.deck.length})}</span></div>` +
     handsPanel();
@@ -241,7 +244,9 @@ function renderDraft() {
 
 function onDraftClick(b) {
   if (b.dataset.pick !== undefined) pick(state, +b.dataset.pick);
-  else if (b.id === 'draw') drawStarter(state);
+  else if (b.id === 'draw') startRound(state);
+  else if (b.dataset.starter !== undefined) startRound(state, +b.dataset.starter);
+  else if (b.id === 'undo-start') undoStart(state);
   else if (b.id === 'draft-back') state.phase = 'setup';
   else if (b.id === 'undo') undoPick(state);
   else return false;

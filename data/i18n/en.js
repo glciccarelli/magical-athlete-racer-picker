@@ -44,12 +44,14 @@ export default {
     'setup.start': 'Start the draft',
 
     'draw.title': 'Round {round} of {rounds}: who goes first?',
-    'draw.hint': 'A new starter is drawn every round. From there you follow the seating order and then come back the other way.',
+    'draw.hint': 'From the starter you follow the seating order and then come back the other way.',
     'draw.go': 'Draw who goes first',
+    'draw.choose': 'Or pick who goes first:',
     'draw.back': 'Change the table',
 
     'draft.turn': '{name} picks',
     'draft.progress': 'Round {round} of {rounds} · {name} started · pick {pick} of {picks}',
+    'draft.changeStarter': 'Change who goes first',
     'draft.undo': 'Undo the last pick',
     'draft.deck': '{n} left in the deck',
 
