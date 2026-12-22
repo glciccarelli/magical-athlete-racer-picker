@@ -1,0 +1,66 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {readFileSync} from 'node:fs';
+import {INTERACTIONS} from '../data/interactions.js';
+import {RACERS} from '../data/racers.js';
+import {LANGS, interactionText, pickLang, racerText, setLang, t} from '../js/i18n.js';
+
+const official = RACERS.filter(r => r.set !== 'extra-mile');
+const placeholders = text => [...new Set(text.match(/\{\w+\}/g))].sort();
+const translations = Object.entries(LANGS).filter(([code]) => code !== 'en');
+
+for (const [code, lang] of translations) {
+  test(`${code}: tiene todas las claves de en, con los mismos valores`, () => {
+    for (const [key, text] of Object.entries(LANGS.en.ui)) {
+      assert.ok(key in lang.ui, key);
+      assert.deepEqual(placeholders(lang.ui[key]), placeholders(text), key);
+    }
+  });
+
+  test(`${code}: traduce los 72 oficiales y ninguno de Extra Mile`, () => {
+    assert.deepEqual(Object.keys(lang.racers).sort(), official.map(r => r.id).sort());
+    for (const [id, r] of Object.entries(lang.racers)) assert.ok(r.name && r.power && r.rule, id);
+    assert.equal(new Set(Object.values(lang.racers).map(r => r.name)).size, official.length);
+  });
+
+  test(`${code}: traduce todas las interacciones`, () => {
+    assert.deepEqual(Object.keys(lang.interactions).sort(), INTERACTIONS.map(x => x.id).sort());
+  });
+
+  test(`${code}: las reglas conservan los números del original`, () => {
+    const digits = text => (text.match(/\d+/g) || []).sort().join();
+    for (const r of official) assert.equal(digits(lang.racers[r.id].rule), digits(r.rule), r.id);
+  });
+}
+
+test('todo data-i18n del HTML existe', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]);
+  assert.ok(keys.length > 20);
+  for (const key of keys) assert.ok(key in LANGS.en.ui, key);
+});
+
+test('toda clave usada en ui.js existe', () => {
+  const js = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
+  for (const [, key] of js.matchAll(/'((?:setup|order|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
+});
+
+test('pickLang: elección guardada, navegador, inglés', () => {
+  assert.equal(pickLang('en', ['es-AR']), 'en');
+  assert.equal(pickLang(null, ['pt-BR', 'es-AR', 'en']), 'es');
+  assert.equal(pickLang(null, ['fr']), 'en');
+  assert.equal(pickLang('xx', []), 'en');
+});
+
+test('textos según el idioma, Extra Mile siempre en inglés', () => {
+  const box = RACERS.find(r => r.id === 'box');
+  const hare = RACERS.find(r => r.id === 'hare');
+  setLang('es');
+  assert.equal(racerText(hare).name, 'Liebre');
+  assert.deepEqual(racerText(box), {name: box.name, power: box.power, rule: box.rule, lang: 'en'});
+  assert.notEqual(interactionText(INTERACTIONS[0]), INTERACTIONS[0].text);
+  assert.match(t('setup.summary', {n: 1, dealt: 4, total: 36}), /1 corredor\./);
+  setLang('en');
+  assert.equal(racerText(hare).name, 'Hare');
+  assert.equal(interactionText(INTERACTIONS[0]), INTERACTIONS[0].text);
+});

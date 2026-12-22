@@ -1,11 +1,11 @@
 // ---------- Interfaz ----------
 import {RACERS} from '../data/racers.js';
-import {t} from './i18n.js';
+import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
 import {
   MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, beginOrder, defaultState, interactionsFor, maxRaces,
   orderAdd, orderRemaining, orderUndo, pick, racerPool, targetHand, undoPick,
 } from './logic.js';
-import {loadState, saveState} from './storage.js';
+import {loadLang, loadState, saveLang, saveState} from './storage.js';
 
 const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B', '#9B7BF2', '#B5DD4A'];
 const BY_ID = new Map(RACERS.map(r => [r.id, r]));
@@ -47,16 +47,19 @@ function save() {
 // ---------- Cartas ----------
 const racerName = i => {
   const {id, name} = state.racers[i];
-  return esc(id ? BY_ID.get(id).name : name);
+  return esc(id ? racerText(BY_ID.get(id)).name : name);
 };
 
 function cardFace(i, tag = '') {
   const r = BY_ID.get(state.racers[i].id);
+  const text = r && racerText(r);
   const top = r
-    ? `<span class="art"><img src="${r.image}" alt="${esc(t('card.art', {name: r.name}))}" loading="lazy" width="300" height="300"></span>`
+    ? `<span class="art"><img src="${r.image}" alt="${esc(t('card.art', {name: text.name}))}" loading="lazy" width="300" height="300"></span>`
     : `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>`;
-  const rule = r ? `<span class="power">${esc(r.power)}</span><span class="rule">${esc(r.rule)}</span>` : '';
-  return `${top}<span class="body"><span class="nm">${racerName(i)}</span>${tag}${rule}</span>`;
+  const rule = r ? `<span class="power" lang="${text.lang}">${esc(text.power)}</span><span class="rule" lang="${text.lang}">${esc(text.rule)}</span>` : '';
+  // El nombre original ayuda a encontrar la carta física en inglés.
+  const original = r && text.name !== r.name ? `<span class="orig" lang="en">${esc(r.name)}</span>` : '';
+  return `${top}<span class="body"><span class="nm">${racerName(i)}</span>${original}${tag}${rule}</span>`;
 }
 
 // Desplegable aparte: no puede ir adentro del botón de la carta.
@@ -65,8 +68,8 @@ function cardNotes(i) {
   const list = id ? interactionsFor(id, state.racers) : [];
   if (!list.length) return '';
   const items = list.map(x => {
-    const names = x.racers.filter(r => r !== id).map(r => BY_ID.get(r).name).join(', ');
-    return `<li><b>${esc(x.general ? t('card.general') : t('card.with', {names}))}</b> ${esc(x.text)}</li>`;
+    const names = x.racers.filter(r => r !== id).map(r => racerText(BY_ID.get(r)).name).join(', ');
+    return `<li><b>${esc(x.general ? t('card.general') : t('card.with', {names}))}</b> ${esc(interactionText(x))}</li>`;
   });
   return `<details class="notes" data-notes="${i}"><summary>${t('card.notes', {n: list.length})}</summary><ul>${items.join('')}</ul></details>`;
 }
@@ -325,6 +328,27 @@ function onScoreChange(e) {
   save();
 }
 
+// ---------- Idioma ----------
+function applyLang(lang) {
+  setLang(lang);
+  document.documentElement.lang = lang;
+  document.title = t('page.title');
+  // Los textos salen de los diccionarios del proyecto, por eso pueden traer <b> o <i>.
+  for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
+  $('lang').value = lang;
+  showNotice(noticeKey);
+}
+
+function bindLang() {
+  $('lang').innerHTML = Object.entries(LANGS).map(([code, {label}]) => `<option value="${code}" lang="${code}">${label}</option>`).join('');
+  applyLang(pickLang(loadLang(), navigator.languages));
+  $('lang').addEventListener('change', e => {
+    applyLang(e.target.value);
+    saveLang(getLang());
+    render();
+  });
+}
+
 // ---------- Arranque ----------
 function bindPhase(id, onClick) {
   $(id).addEventListener('click', e => {
@@ -350,6 +374,7 @@ function bindReset() {
 export function start() {
   const {state: saved, notice} = loadState();
   state = saved || defaultState();
+  bindLang();
   bindSetup();
   bindPhase('p-order', onOrderClick);
   bindPhase('p-draft', onDraftClick);

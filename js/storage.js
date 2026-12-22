@@ -32,3 +32,14 @@ export function loadState() {
   if (old?.setup) return {state: migrateV1(old), notice: 'notice.migrated'};
   return {state: null, notice: null};
 }
+
+// El idioma se guarda aparte: sobrevive a una partida nueva.
+const LANG_KEY = 'magical-athlete-lang';
+
+export function saveLang(lang) {
+  try { localStorage.setItem(LANG_KEY, lang); } catch { /* sin acceso a localStorage */ }
+}
+
+export function loadLang() {
+  try { return localStorage.getItem(LANG_KEY); } catch { return null; }
+}

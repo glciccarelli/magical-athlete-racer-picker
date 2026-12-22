@@ -1,10 +1,10 @@
 <!DOCTYPE html>
-<html lang="es">
+<html lang="en">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reparto de corredores Magical Athlete</title>
-<meta name="description" content="Ayudante no oficial para el juego de mesa Magical Athlete: sortea el orden, reparte los corredores y lleva el marcador.">
+<title>Magical Athlete racer draft</title>
+<meta name="description" content="Unofficial helper for the board game Magical Athlete: draw the order, draft the racers and keep score.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
@@ -15,20 +15,21 @@
   <div class="top-in">
     <div>
       <h1>Magical Athlete</h1>
-      <p>Reparto de corredores y marcador</p>
+      <p data-i18n="page.subtitle">Racer draft and scoreboard</p>
     </div>
     <div class="row">
+      <label class="lang"><span data-i18n="page.language">Language</span> <select id="lang"></select></label>
       <ol class="steps" id="steps">
-        <li data-step="setup" class="on">1 Mesa</li>
-        <li data-step="order">2 Orden</li>
-        <li data-step="draft">3 Reparto</li>
-        <li data-step="game">4 Carreras</li>
+        <li data-step="setup" class="on" data-i18n="step.setup">1 Table</li>
+        <li data-step="order" data-i18n="step.order">2 Order</li>
+        <li data-step="draft" data-i18n="step.draft">3 Draft</li>
+        <li data-step="game" data-i18n="step.game">4 Races</li>
       </ol>
       <span id="reset-box" class="row" hidden>
-        <button class="btn sm" id="reset">Nueva partida</button>
+        <button class="btn sm" id="reset" data-i18n="reset.ask">New game</button>
         <span id="reset-confirm" class="row" hidden>
-          <button class="btn sm go" id="reset-yes">Sí, borrar esta partida</button>
-          <button class="btn sm" id="reset-no">Cancelar</button>
+          <button class="btn sm go" id="reset-yes" data-i18n="reset.yes">Yes, delete this game</button>
+          <button class="btn sm" id="reset-no" data-i18n="reset.no">Cancel</button>
         </span>
       </span>
     </div>
@@ -38,52 +39,52 @@
 <main class="wrap">
 <div class="notice" id="notice" role="status" hidden>
   <span id="notice-text"></span>
-  <button class="btn sm" id="notice-close">Entendido</button>
+  <button class="btn sm" id="notice-close" data-i18n="notice.close">Got it</button>
 </div>
 
 <section class="phase" id="p-setup">
-  <h2 tabindex="-1">Armá la mesa</h2>
+  <h2 tabindex="-1" data-i18n="setup.title">Set up the table</h2>
   <div class="setup-grid">
     <div class="panel stack">
       <div class="field">
-        <label for="players-count">Jugadores</label>
+        <label for="players-count" data-i18n="setup.players">Players</label>
         <input type="number" id="players-count" min="2" step="1" value="4" inputmode="numeric">
-        <p class="hint">Sin tope fijo: el límite lo pone la cantidad de corredores.</p>
+        <p class="hint" data-i18n="setup.playersHint">No fixed limit: it depends on how many racers you have.</p>
       </div>
       <div class="field">
-        <span class="legend">Nombres</span>
+        <span class="legend" data-i18n="setup.names">Names</span>
         <div class="names" id="names"></div>
       </div>
       <div class="check">
         <input type="checkbox" id="double">
-        <label for="double"><b>Doble de corredores por jugador</b><br><span class="hint">Dos corredores por carrera. Se activa solo con 3 jugadores o menos.</span></label>
+        <label for="double"><b data-i18n="setup.double">Double racers per player</b><br><span class="hint" data-i18n="setup.doubleHint">Two racers per race. Turns on by itself with 3 players or fewer.</span></label>
       </div>
       <div class="field">
-        <label for="races">Carreras</label>
-        <div class="row"><input type="number" id="races" min="1" step="1" value="4" inputmode="numeric"><span class="muted" id="races-max">máximo 9</span></div>
+        <label for="races" data-i18n="setup.races">Races</label>
+        <div class="row"><input type="number" id="races" min="1" step="1" value="4" inputmode="numeric"><span class="muted" id="races-max"></span></div>
       </div>
       <div class="field">
-        <span class="legend">Orden de elección</span>
-        <label class="check"><input type="radio" name="order-mode" id="mode-seat" value="seat" checked><span>La página sortea quién arranca y ustedes marcan quién sigue en la mesa</span></label>
-        <label class="check"><input type="radio" name="order-mode" id="mode-random" value="random"><span>La página sortea todo el orden</span></label>
+        <span class="legend" data-i18n="setup.orderMode">Draft order</span>
+        <label class="check"><input type="radio" name="order-mode" id="mode-seat" value="seat" checked><span data-i18n="setup.modeSeat">The page draws who goes first and you mark who sits next at the table</span></label>
+        <label class="check"><input type="radio" name="order-mode" id="mode-random" value="random"><span data-i18n="setup.modeRandom">The page draws the whole order</span></label>
       </div>
     </div>
     <div class="panel stack">
       <div class="field" role="group" aria-labelledby="sets-legend">
-        <span class="legend" id="sets-legend">Corredores en juego <span class="muted" id="roster-count">(36)</span></span>
-        <label class="check"><input type="checkbox" checked disabled><span><b>Juego base</b> · 36 corredores<br><span class="hint">Siempre incluido.</span></span></label>
-        <label class="check"><input type="checkbox" id="set-second-wind"><span><b>Second Wind</b> · 36 corredores<br><span class="hint">Expansión oficial.</span></span></label>
-        <label class="check"><input type="checkbox" id="set-extra-mile"><span><b>Extra Mile</b> · 32 corredores <span class="badge">no oficial</span><br><span class="hint">Expansión hecha por fans.</span></span></label>
+        <span class="legend" id="sets-legend"><span data-i18n="setup.sets">Racers in play</span> <span class="muted" id="roster-count">(36)</span></span>
+        <label class="check"><input type="checkbox" checked disabled><span><span data-i18n="setup.base"><b>Base game</b> · 36 racers</span><br><span class="hint" data-i18n="setup.baseHint">Always included.</span></span></label>
+        <label class="check"><input type="checkbox" id="set-second-wind"><span><span data-i18n="setup.secondWind"><b>Second Wind</b> · 36 racers</span><br><span class="hint" data-i18n="setup.secondWindHint">Official expansion.</span></span></label>
+        <label class="check"><input type="checkbox" id="set-extra-mile"><span><span data-i18n="setup.extraMile"><b>Extra Mile</b> · 32 racers</span> <span class="badge" data-i18n="setup.unofficial">unofficial</span><br><span class="hint" data-i18n="setup.extraMileHint">Fan-made expansion.</span></span></label>
       </div>
       <div class="field">
-        <label for="custom">Corredores propios</label>
+        <label for="custom" data-i18n="setup.custom">Your own racers</label>
         <textarea id="custom" spellcheck="false" aria-describedby="custom-hint"></textarea>
-        <p class="hint" id="custom-hint">Opcional, uno por línea. Se suman al mazo.</p>
+        <p class="hint" id="custom-hint" data-i18n="setup.customHint">Optional, one per line. They are added to the deck.</p>
       </div>
     </div>
   </div>
-  <p class="sum" id="setup-sum">Cada jugador termina con 4 corredores. Se reparten 16 de 36.</p>
-  <div><button class="btn go" id="start">Sortear quién arranca</button></div>
+  <p class="sum" id="setup-sum"></p>
+  <div><button class="btn go" id="start">Draw who goes first</button></div>
 </section>
 
 <section class="phase" id="p-order" hidden></section>
@@ -96,10 +97,11 @@
 
 <footer class="foot">
   <div class="foot-in">
-    <p>Ayudante no oficial hecho por fans para <i>Magical Athlete</i>. No está afiliado ni respaldado por CMYK.</p>
-    <p><a href="https://www.cmyk.games/products/magical-athlete" target="_blank" rel="noopener">Comprar el juego</a> · <a href="https://www.youtube.com/watch?v=OXmNWrHc8xw" target="_blank" rel="noopener">Cómo jugar (video oficial)</a></p>
-    <p>Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.</p>
-    <p>Extra Mile (expansión no oficial hecha por fans): diseño de cartas de Johnnie Reynolds · arte de Dan Reynolds.</p>
+    <p data-i18n="foot.about">Unofficial fan-made helper for <i>Magical Athlete</i>. Not affiliated with or endorsed by CMYK.</p>
+    <p><a href="https://www.cmyk.games/products/magical-athlete" target="_blank" rel="noopener" data-i18n="foot.buy">Buy the game</a> · <a href="https://www.youtube.com/watch?v=OXmNWrHc8xw" target="_blank" rel="noopener" data-i18n="foot.video">How to play (official video)</a></p>
+    <p data-i18n="foot.credits">Game credits: original design by Takashi Ishida · updated design by Richard Garfield · art by Angela Kirkwood · graphic design by Elizabeth Goodspeed · writing by Sophie Abromowitz · published by CMYK.</p>
+    <p data-i18n="foot.extraMile">Extra Mile (unofficial fan-made expansion): card design by Johnnie Reynolds · artwork by Dan Reynolds.</p>
+    <p data-i18n="foot.translation"></p>
   </div>
 </footer>
 <script type="module" src="js/main.js"></script>
