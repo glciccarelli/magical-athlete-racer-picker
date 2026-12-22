@@ -92,3 +92,14 @@ test('una partida v1 conserva solo cantidad y nombres de jugadores', () => {
   assert.deepEqual(s, expected);
   assert.deepEqual(L.migrateV1({setup: {count: 'x', names: 7}}), L.defaultState());
 });
+
+test('interacciones solo con corredores en juego, generales primero', () => {
+  const base = L.racerPool({sets: {}, custom: ''});
+  const all = L.racerPool({sets: {'second-wind': true}, custom: ''});
+  const inBase = L.interactionsFor('baba-yaga', base);
+  const inAll = L.interactionsFor('baba-yaga', all);
+  assert.ok(inBase[0].general);
+  assert.ok(!inBase.some(x => x.racers.includes('kraken')));
+  assert.ok(inAll.some(x => x.racers.includes('kraken')));
+  assert.deepEqual(L.interactionsFor(undefined, [{name: 'Propio'}]), []);
+});

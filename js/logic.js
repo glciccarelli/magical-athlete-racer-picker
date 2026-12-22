@@ -1,5 +1,6 @@
 // ---------- Lógica pura (sin DOM) ----------
 import {RACERS} from '../data/racers.js';
+import {INTERACTIONS} from '../data/interactions.js';
 
 export const STATE_VERSION=2;
 // El juego base siempre se juega; el resto es opcional.
@@ -16,6 +17,12 @@ export function parseRoster(t){return String(t||'').split(/\r?\n/).map(function(
 export function racerPool(setup){
   return RACERS.filter(function(r){return r.set==='base'||setup.sets[r.set]}).map(function(r){return {id:r.id}})
     .concat(parseRoster(setup.custom).map(function(name){return {name:name}}));
+}
+// Interacciones de un corredor con otros que también están en juego; primero las generales.
+export function interactionsFor(id,racers){
+  var inPlay=new Set(racers.map(function(r){return r.id}));
+  var list=INTERACTIONS.filter(function(x){return x.racers.includes(id)&&x.racers.every(function(r){return inPlay.has(r)})});
+  return list.filter(function(x){return x.general}).concat(list.filter(function(x){return !x.general}));
 }
 // De una partida v1 solo se rescatan los jugadores.
 export function migrateV1(old){

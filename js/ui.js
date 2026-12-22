@@ -1,6 +1,6 @@
 // ---------- Interfaz ----------
 import {RACERS} from '../data/racers.js';
-import {OPTIONAL_SETS,defaultState,racerPool,maxRaces,targetHand,beginOrder,orderRemaining,orderAdd,orderUndo,beginDraft,pick,undoPick} from './logic.js';
+import {OPTIONAL_SETS,defaultState,racerPool,interactionsFor,maxRaces,targetHand,beginOrder,orderRemaining,orderAdd,orderUndo,beginDraft,pick,undoPick} from './logic.js';
 import {saveState,loadState} from './storage.js';
 
 var state;
@@ -15,12 +15,26 @@ function pawn(i,big){return '<svg class="pawn'+(big?' big':'')+'" viewBox="0 0 2
 function rawName(i){return state.players[i].name||'Jugador '+(i+1)}
 function pname(i){return esc(rawName(i))}
 function ptag(i){return pawn(i)+' '+pname(i)}
-function cardFace(id,extra){
-  return '<span class="band" style="background-color:hsl('+((id*47+12)%360)+' 88% 64%)"><span class="num">'+(id+1)+'</span></span>'+
-    '<span class="body"><span class="nm">'+esc(racerName(id))+'</span>'+(extra||'')+'</span>';
+function cardFace(i,extra){
+  var r=BY_ID.get(state.racers[i].id);
+  var top=r?'<span class="art"><img src="'+r.image+'" alt="Ilustración de '+esc(r.name)+'" loading="lazy" width="300" height="300"></span>'
+    :'<span class="band" style="background-color:hsl('+((i*47+12)%360)+' 88% 64%)"><span class="num">'+(i+1)+'</span></span>';
+  return top+'<span class="body"><span class="nm">'+esc(racerName(i))+'</span>'+(extra||'')+
+    (r?'<span class="power">'+esc(r.power)+'</span><span class="rule">'+esc(r.rule)+'</span>':'')+'</span>';
+}
+// Desplegable aparte: no puede ir adentro del botón de la carta.
+function cardNotes(i){
+  var id=state.racers[i].id,list=id?interactionsFor(id,state.racers):[];
+  if(!list.length)return '';
+  return '<details class="notes" data-notes="'+i+'"><summary>Interacciones ('+list.length+')</summary><ul>'+list.map(function(x){
+    var others=x.racers.filter(function(r){return r!==id}).map(function(r){return esc(BY_ID.get(r).name)});
+    return '<li><b>'+(x.general?'General':'Con '+others.join(', '))+'</b> '+esc(x.text)+'</li>';
+  }).join('')+'</ul></details>';
 }
 
 function render(){
+  // Al redibujar se conservan abiertas las interacciones que se estaban leyendo.
+  var openNotes=[].map.call(document.querySelectorAll('.notes[open]'),function(n){return n.dataset.notes});
   ['setup','order','draft','game'].forEach(function(p){
     $('p-'+p).hidden=state.phase!==p;
     document.querySelector('[data-step="'+p+'"]').classList.toggle('on',state.phase===p);
@@ -31,6 +45,7 @@ function render(){
   else if(state.phase==='order')renderOrder();
   else if(state.phase==='draft')renderDraft();
   else renderGame();
+  openNotes.forEach(function(i){var n=document.querySelector('.phase:not([hidden]) [data-notes="'+i+'"]');if(n)n.open=true});
   save();
 }
 
@@ -117,12 +132,12 @@ function renderDraft(){
   h+='<ol class="seq">'+d.seq.map(function(p,i){return '<li class="'+(i<d.pos?'done':i===d.pos?'now':'')+'">'+ptag(p)+'</li>'}).join('')+'</ol>';
   h+='<div class="bibs">'+d.table.map(function(c,i){
     var taken=c.by!==null;
-    return '<button class="bib" data-pick="'+i+'"'+(taken?' disabled':'')+'>'+cardFace(c.id,taken?'<span class="tag">'+ptag(c.by)+'</span>':'')+'</button>';
+    return '<div class="slot"><button class="bib" data-pick="'+i+'"'+(taken?' disabled':'')+'>'+cardFace(c.id,taken?'<span class="tag">'+ptag(c.by)+'</span>':'')+'</button>'+cardNotes(c.id)+'</div>';
   }).join('')+'</div>';
   h+='<div class="row"><button class="btn" id="undo"'+(s.history.length?'':' disabled')+'>Deshacer la última elección</button><span class="onbg">Quedan '+d.deck.length+' en el mazo</span></div>';
   h+='<div class="panel hands">'+s.order.map(function(p){
     var pl=s.players[p];
-    return '<div class="hand"><b>'+ptag(p)+' <span class="muted">'+pl.hand.length+'/'+T+'</span></b>'+pl.hand.map(function(id){return '<span class="chip">'+(id+1)+' · '+esc(racerName(id))+'</span>'}).join('')+'</div>';
+    return '<div class="hand"><b>'+ptag(p)+' <span class="muted">'+pl.hand.length+'/'+T+'</span></b>'+pl.hand.map(function(id){return '<span class="chip">'+esc(racerName(id))+'</span>'}).join('')+'</div>';
   }).join('')+'</div>';
   $('p-draft').innerHTML=h;
 }
@@ -150,7 +165,7 @@ function renderGame(){
       var used=g.used[id],open=g.showAll||g.shown[id]||used;
       if(!open)return '<div class="slot"><button class="bib back" data-flip="'+id+'" aria-label="Ver corredor oculto de '+pname(p)+'"><span class="num">?</span><span class="nm">Tocar para ver</span></button></div>';
       return '<div class="slot"><button class="bib'+(used?' used':'')+'" data-flip="'+id+'">'+cardFace(id,used?'<span class="tag" style="padding-left:9px">Corrió · carrera '+used+'</span>':'')+'</button>'+
-        '<button class="btn sm" data-use="'+id+'">'+(used?'Desmarcar':'Corre en carrera '+g.race)+'</button></div>';
+        '<button class="btn sm" data-use="'+id+'">'+(used?'Desmarcar':'Corre en carrera '+g.race)+'</button>'+cardNotes(id)+'</div>';
     }).join('');
     return '<div class="panel player" style="--pc:'+pcolor(p)+'"><div class="player-head"><h3>'+pawn(p,true)+pname(p)+'</h3><div class="score">'+
       '<button class="btn sm" data-score="'+p+'" data-d="-1" aria-label="Restar 1 punto a '+pname(p)+'">−1</button>'+

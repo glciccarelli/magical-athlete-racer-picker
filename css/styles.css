@@ -112,3 +112,17 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .notice{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:24px;background:var(--sun);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
 #custom{min-height:110px}
 .check .hint{font-weight:400}
+
+/* Cartas con regla */
+.bibs{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
+.bib .art{display:block;border-bottom:4px solid var(--ink);background:var(--paper);height:200px}
+.bib .art img{display:block;width:100%;height:100%;object-fit:cover}
+.bib .body{align-content:start;padding:10px 12px 14px;gap:6px}
+.bib .nm{font-size:18px}
+.bib .power{font-weight:900;font-size:13px;color:var(--hot)}
+.bib .rule{font-size:14px;line-height:1.35;white-space:pre-line}
+.bib.used .art img{filter:saturate(.35)}
+.notes{background:var(--card);color:var(--ink);border:3px solid var(--ink);border-radius:12px;padding:6px 12px;font-size:14px;line-height:1.35}
+.notes summary{cursor:pointer;font-weight:900}
+.notes ul{margin:8px 0 4px;padding:0;list-style:none;display:grid;gap:8px}
+.notes b{display:block}
