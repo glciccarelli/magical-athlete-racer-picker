@@ -103,3 +103,24 @@ test('interacciones solo con corredores en juego, generales primero', () => {
   assert.ok(inAll.some(x => x.racers.includes('kraken')));
   assert.deepEqual(L.interactionsFor(undefined, [{name: 'Propio'}]), []);
 });
+
+test('isValidState acepta cada fase real y rechaza estados rotos', () => {
+  const s = game(3, {races: 2});
+  const roundTrip = x => JSON.parse(JSON.stringify(x));
+  assert.ok(L.isValidState(L.defaultState()));
+  assert.ok(L.isValidState(roundTrip(s)));
+  L.beginDraft(s);
+  L.pick(s, 0);
+  assert.ok(L.isValidState(roundTrip(s)));
+  const draft = roundTrip(s);
+  playDraft(s);
+  assert.ok(L.isValidState(roundTrip(s)));
+
+  for (const bad of [null, undefined, 'x', {}, {phase: 'setup', setup: {}}, {...L.defaultState(), version: 1}]) {
+    assert.equal(L.isValidState(bad), false);
+  }
+  assert.equal(L.isValidState({...draft, draft: null}), false);
+  assert.equal(L.isValidState({...draft, order: [99]}), false);
+  assert.equal(L.isValidState({...draft, racers: [{id: 'no-existe'}]}), false);
+  assert.equal(L.isValidState({...roundTrip(s), game: null}), false);
+});

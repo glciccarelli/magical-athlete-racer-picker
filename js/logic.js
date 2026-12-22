@@ -1,89 +1,178 @@
 // ---------- Lógica pura (sin DOM) ----------
-import {RACERS} from '../data/racers.js';
 import {INTERACTIONS} from '../data/interactions.js';
+import {RACERS} from '../data/racers.js';
 
-export const STATE_VERSION=2;
+export const STATE_VERSION = 2;
+export const MAX_PLAYERS = 500;
+export const PHASES = ['setup', 'order', 'draft', 'game'];
 // El juego base siempre se juega; el resto es opcional.
-export const OPTIONAL_SETS=['second-wind','extra-mile'];
+export const OPTIONAL_SETS = ['second-wind', 'extra-mile'];
 
-export function defaultState(){
-  return {version:STATE_VERSION,phase:'setup',
-    setup:{count:4,names:[],sets:{'second-wind':false,'extra-mile':false},custom:'',double:false,doubleAuto:true,races:4,racesAuto:true,mode:'seat'},
-    racers:[],players:[],order:[],perRace:1,races:4,
-    draft:null,history:[],game:null};
+const RACER_IDS = new Set(RACERS.map(r => r.id));
+
+export function defaultState() {
+  return {
+    version: STATE_VERSION,
+    phase: 'setup',
+    setup: {
+      count: 4, names: [], sets: {'second-wind': false, 'extra-mile': false}, custom: '',
+      double: false, doubleAuto: true, races: 4, racesAuto: true, mode: 'seat',
+    },
+    racers: [], players: [], order: [], perRace: 1, races: 4,
+    draft: null, history: [], game: null,
+  };
 }
-export function parseRoster(t){return String(t||'').split(/\r?\n/).map(function(s){return s.trim()}).filter(Boolean)}
-// Corredores en juego: {id} si es de un set, {name} si lo agregaron a mano.
-export function racerPool(setup){
-  return RACERS.filter(function(r){return r.set==='base'||setup.sets[r.set]}).map(function(r){return {id:r.id}})
-    .concat(parseRoster(setup.custom).map(function(name){return {name:name}}));
+
+// ---------- Guardado: validación y migración ----------
+const isInt = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
+const isObject = x => typeof x === 'object' && x !== null && !Array.isArray(x);
+
+export function isValidState(s) {
+  if (!isObject(s) || s.version !== STATE_VERSION || !PHASES.includes(s.phase)) return false;
+  const c = s.setup;
+  if (!isObject(c) || !isInt(c.count, 1, MAX_PLAYERS) || !Array.isArray(c.names) || !isObject(c.sets) ||
+      typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity) || !['seat', 'random'].includes(c.mode)) return false;
+  if (s.phase === 'setup') return true;
+
+  const {racers, players, order, draft, game} = s;
+  if (![racers, players, order, s.history].every(Array.isArray)) return false;
+  const isRacer = i => isInt(i, 0, racers.length - 1);
+  const isPlayer = i => isInt(i, 0, players.length - 1);
+  if (!racers.every(r => isObject(r) && (r.id ? RACER_IDS.has(r.id) : typeof r.name === 'string')) ||
+      players.length < 2 || !players.every(p => isObject(p) && Array.isArray(p.hand) && p.hand.every(isRacer)) ||
+      !order.length || !order.every(isPlayer) || !isInt(s.races, 1, Infinity) || !isInt(s.perRace, 1, 2)) return false;
+  if (s.phase === 'draft') {
+    return isObject(draft) && [draft.deck, draft.table, draft.seq].every(Array.isArray) && draft.deck.every(isRacer) &&
+      draft.table.every(card => isObject(card) && isRacer(card.id) && (card.by === null || isPlayer(card.by))) &&
+      draft.seq.every(isPlayer) && isInt(draft.pos, 0, draft.seq.length - 1);
+  }
+  if (s.phase === 'game') {
+    return isObject(game) && isObject(game.shown) && isObject(game.used) && isInt(game.race, 1, s.races);
+  }
+  return true;
 }
-// Interacciones de un corredor con otros que también están en juego; primero las generales.
-export function interactionsFor(id,racers){
-  var inPlay=new Set(racers.map(function(r){return r.id}));
-  var list=INTERACTIONS.filter(function(x){return x.racers.includes(id)&&x.racers.every(function(r){return inPlay.has(r)})});
-  return list.filter(function(x){return x.general}).concat(list.filter(function(x){return !x.general}));
-}
+
 // De una partida v1 solo se rescatan los jugadores.
-export function migrateV1(old){
-  var s=defaultState(),c=(old&&old.setup)||{};
-  if(Number.isInteger(c.count)&&c.count>=2&&c.count<=500)s.setup.count=c.count;
-  if(Array.isArray(c.names))s.setup.names=c.names.slice(0,s.setup.count).map(function(n){return typeof n==='string'?n:''});
+export function migrateV1(old) {
+  const s = defaultState();
+  const c = old?.setup ?? {};
+  if (isInt(c.count, 2, MAX_PLAYERS)) s.setup.count = c.count;
+  if (Array.isArray(c.names)) {
+    s.setup.names = c.names.slice(0, s.setup.count).map(n => (typeof n === 'string' ? n : ''));
+  }
   return s;
 }
-export function shuffle(a){a=a.slice();for(var i=a.length-1;i>0;i--){var j=Math.floor(Math.random()*(i+1));var t=a[i];a[i]=a[j];a[j]=t}return a}
-export function maxRaces(racers,players,perRace){return Math.floor(racers/(players*perRace))}
-export function targetHand(s){return s.races*s.perRace}
 
-export function beginOrder(s){
-  var c=s.setup,P=c.count;
-  s.racers=racerPool(c);
-  s.perRace=c.double?2:1;
-  s.races=c.races;
-  s.players=[];
-  for(var i=0;i<P;i++)s.players.push({name:(c.names[i]||'').trim(),hand:[],score:0});
-  var all=s.players.map(function(_,i){return i});
-  s.order=c.mode==='random'?shuffle(all):[all[Math.floor(Math.random()*P)]];
-  s.draft=null;s.history=[];s.game=null;s.phase='order';
+// ---------- Mesa ----------
+export function parseRoster(text) {
+  return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
-export function orderRemaining(s){return s.players.map(function(_,i){return i}).filter(function(i){return s.order.indexOf(i)<0})}
-export function orderAdd(s,i){
-  if(s.order.indexOf(i)>=0)return;
+
+// Corredores en juego: {id} si es de un set, {name} si lo agregaron a mano.
+export function racerPool(setup) {
+  return [
+    ...RACERS.filter(r => r.set === 'base' || setup.sets[r.set]).map(r => ({id: r.id})),
+    ...parseRoster(setup.custom).map(name => ({name})),
+  ];
+}
+
+export function maxRaces(racers, players, perRace) {
+  return Math.floor(racers / (players * perRace));
+}
+
+export function targetHand(s) {
+  return s.races * s.perRace;
+}
+
+// Interacciones de un corredor con otros que también están en juego; primero las generales.
+export function interactionsFor(id, racers) {
+  const inPlay = new Set(racers.map(r => r.id));
+  const list = INTERACTIONS.filter(x => x.racers.includes(id) && x.racers.every(r => inPlay.has(r)));
+  return [...list.filter(x => x.general), ...list.filter(x => !x.general)];
+}
+
+export function shuffle(list) {
+  const a = list.slice();
+  for (let i = a.length - 1; i > 0; i--) {
+    const j = Math.floor(Math.random() * (i + 1));
+    [a[i], a[j]] = [a[j], a[i]];
+  }
+  return a;
+}
+
+// ---------- Orden ----------
+export function beginOrder(s) {
+  const c = s.setup;
+  s.racers = racerPool(c);
+  s.perRace = c.double ? 2 : 1;
+  s.races = c.races;
+  s.players = Array.from({length: c.count}, (_, i) => ({name: (c.names[i] || '').trim(), hand: [], score: 0}));
+  const all = s.players.map((_, i) => i);
+  s.order = c.mode === 'random' ? shuffle(all) : [all[Math.floor(Math.random() * all.length)]];
+  s.draft = null;
+  s.history = [];
+  s.game = null;
+  s.phase = 'order';
+}
+
+export function orderRemaining(s) {
+  return s.players.map((_, i) => i).filter(i => !s.order.includes(i));
+}
+
+export function orderAdd(s, i) {
+  if (s.order.includes(i)) return;
   s.order.push(i);
-  var rest=orderRemaining(s);
-  if(rest.length===1)s.order.push(rest[0]);
+  const rest = orderRemaining(s);
+  if (rest.length === 1) s.order.push(rest[0]);
 }
-export function orderUndo(s){
-  if(s.order.length<=1)return;
-  if(s.order.length===s.players.length)s.order.pop(); // el último se agregó solo
-  if(s.order.length>1)s.order.pop();
+
+export function orderUndo(s) {
+  if (s.order.length <= 1) return;
+  if (s.order.length === s.players.length) s.order.pop(); // el último se agregó solo
+  if (s.order.length > 1) s.order.pop();
 }
-export function beginDraft(s){
-  s.draft={deck:shuffle(s.racers.map(function(_,i){return i})),table:[],seq:[],pos:0,round:0};
-  s.history=[];s.phase='draft';dealRound(s);
+
+// ---------- Reparto ----------
+export function beginDraft(s) {
+  s.draft = {deck: shuffle(s.racers.map((_, i) => i)), table: [], seq: [], pos: 0, round: 0};
+  s.history = [];
+  s.phase = 'draft';
+  dealRound(s);
 }
-export function dealRound(s){
-  var d=s.draft,P=s.players.length,need=targetHand(s)-s.players[0].hand.length;
-  var each=Math.min(2,need);
-  var n=Math.min(2*P,d.deck.length);
-  d.table=d.deck.splice(0,n).map(function(id){return {id:id,by:null}});
-  d.seq=each===2?s.order.concat(s.order.slice().reverse()):s.order.slice();
-  d.pos=0;d.round++;
+
+function dealRound(s) {
+  const d = s.draft;
+  const each = Math.min(2, targetHand(s) - s.players[0].hand.length);
+  const open = Math.min(2 * s.players.length, d.deck.length);
+  d.table = d.deck.splice(0, open).map(id => ({id, by: null}));
+  d.seq = each === 2 ? [...s.order, ...s.order.slice().reverse()] : s.order.slice();
+  d.pos = 0;
+  d.round++;
 }
-export function pick(s,tableIdx){
-  var d=s.draft,card=d.table[tableIdx];
-  if(!card||card.by!==null||d.pos>=d.seq.length)return;
-  s.history.push(JSON.stringify({draft:d,hands:s.players.map(function(p){return p.hand})}));
-  var p=d.seq[d.pos];
-  card.by=p;s.players[p].hand.push(card.id);d.pos++;
-  if(d.pos>=d.seq.length){
-    if(s.players[0].hand.length>=targetHand(s)){s.phase='game';s.game={race:1,shown:{},showAll:false,used:{}};}
-    else dealRound(s);
+
+export function pick(s, tableIdx) {
+  const d = s.draft;
+  const card = d.table[tableIdx];
+  if (!card || card.by !== null || d.pos >= d.seq.length) return;
+  s.history.push(JSON.stringify({draft: d, hands: s.players.map(p => p.hand)}));
+  const player = d.seq[d.pos];
+  card.by = player;
+  s.players[player].hand.push(card.id);
+  d.pos++;
+  if (d.pos < d.seq.length) return;
+  if (s.players[0].hand.length >= targetHand(s)) {
+    s.phase = 'game';
+    s.game = {race: 1, shown: {}, showAll: false, used: {}};
+  } else {
+    dealRound(s);
   }
 }
-export function undoPick(s){
-  if(!s.history.length)return;
-  var h=JSON.parse(s.history.pop());
-  s.draft=h.draft;h.hands.forEach(function(hand,i){s.players[i].hand=hand});
-  s.phase='draft';s.game=null;
+
+export function undoPick(s) {
+  if (!s.history.length) return;
+  const {draft, hands} = JSON.parse(s.history.pop());
+  s.draft = draft;
+  hands.forEach((hand, i) => { s.players[i].hand = hand; });
+  s.phase = 'draft';
+  s.game = null;
 }
