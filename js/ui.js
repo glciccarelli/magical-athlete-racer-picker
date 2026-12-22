@@ -260,7 +260,9 @@ function gameCard(i, slot, owner) {
   const ran = used[i];
   if (!isCardVisible(state.game, i)) {
     return `<div class="slot"><button class="bib back" data-flip="${i}" aria-pressed="false" aria-label="${t('game.hiddenLabel', {n: slot + 1, name: owner})}">` +
-      `<span class="num">?</span><span class="nm">${t('game.hidden')}</span></button></div>`;
+      // The real face is laid out but invisible, so the card keeps its size when flipped.
+      `<span class="sizer" aria-hidden="true">${cardFace(i)}</span>` +
+      `<span class="cover"><span class="num">?</span><span class="nm">${t('game.hidden')}</span></span></button></div>`;
   }
   const tag = ran ? `<span class="tag plain">${t('game.ran', {race: ran})}</span>` : '';
   // A card that has already raced always stays face up.
