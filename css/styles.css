@@ -3,14 +3,14 @@
   --display:"Titan One","Arial Rounded MT Bold","Arial Black",sans-serif;--body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
 html,body{margin:0}
-body{background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
+body{min-height:100vh;min-height:100dvh;display:flex;flex-direction:column;background:var(--bg);color:var(--ink);font:400 16px/1.5 var(--body)}
 h1,h2,h3{font-family:var(--display);font-weight:400;line-height:1.05;margin:0;text-wrap:balance}
 button,input,textarea{font:inherit;color:inherit}
 :focus-visible{outline:4px solid var(--hot);outline-offset:2px}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.wrap{max-width:1040px;margin:0 auto;padding:0 20px 72px}
+.wrap{flex:1 0 auto;width:100%;max-width:1040px;margin:0 auto;padding:0 20px 40px}
 .top{background:var(--sun);border-bottom:4px solid var(--ink)}
 .top::after{content:"";display:block;height:20px;border-top:4px solid var(--ink);background:conic-gradient(var(--ink) 25%,var(--paper) 0 50%,var(--ink) 0 75%,var(--paper) 0) 0 0/20px 20px}
 .top-in{max-width:1040px;margin:0 auto;padding:20px 20px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
@@ -102,7 +102,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .slot{display:grid;gap:10px;align-content:start}
 .slot .btn{width:100%}
 
-.foot{background:var(--ink);color:var(--foot);font-size:12px;line-height:1.45;padding:14px 20px}
+.foot{background:var(--ink);color:var(--foot);font-size:12px;line-height:1.45;padding:8px 20px}
 .foot-in{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
 .foot p{margin:0}
 .foot a{color:var(--sun);font-weight:900}
@@ -138,6 +138,9 @@ h2:focus{outline:none}
 .lang select{font:inherit;color:inherit;background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:5px 8px;cursor:pointer}
 .bib .orig{font-size:12px;font-weight:700;color:var(--muted)}
 .foot p:empty{display:none}
+.foot summary{cursor:pointer;font-weight:900}
+.foot details[open]{flex-basis:100%}
+.foot details p{margin-top:4px}
 
 /* Card, action and notes share rows across the grid, so every card in a row has the same height */
 .bibs>.slot{grid-row:span 3;grid-template-rows:subgrid;row-gap:10px}
@@ -164,7 +167,10 @@ h2,h3,.btn,.order li,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width
 
 /* Phones */
 @media (max-width:600px){
-  .wrap{padding:0 14px 48px}
+  .wrap{padding:0 14px 32px}
+  .foot{padding:6px 14px}
+  .foot-in{column-gap:8px}
+  .foot p,.foot summary{letter-spacing:-.01em}
   .top-in{padding:12px 14px;gap:10px;flex-wrap:wrap}
   .top p{display:none}
   .top h1{font-size:min(26px,7.2vw)}
@@ -203,5 +209,6 @@ h2,h3,.btn,.order li,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width
   .lang select{font-size:16px}
   .notes summary{padding:13px 0}
   .notes{padding-block:0}
-  .foot a{display:inline-block;padding:8px 0}
+  .foot a,.foot summary{padding-block:8px}
+  .foot a{display:inline-block}
 }

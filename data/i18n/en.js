@@ -81,6 +81,7 @@ export default {
     'foot.about': 'Unofficial fan-made helper for <i>Magical Athlete</i>. Not affiliated with or endorsed by CMYK.',
     'foot.buy': 'Buy the game',
     'foot.video': 'How to play (official video)',
+    'foot.more': 'Credits',
     'foot.credits': 'Game credits: original design by Takashi Ishida · updated design by Richard Garfield · art by Angela Kirkwood · graphic design by Elizabeth Goodspeed · writing by Sophie Abromowitz · published by CMYK.',
     'foot.extraMile': 'Extra Mile (unofficial fan-made expansion): card design by Johnnie Reynolds · artwork by Dan Reynolds.',
     'foot.translation': '',
