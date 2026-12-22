@@ -79,8 +79,8 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .bib .tag .pawn{width:11px;height:15px;stroke:var(--paper);vertical-align:-2px}
 .bib:disabled{cursor:default;opacity:.5;box-shadow:none;filter:saturate(.4)}
 .bib.back{align-items:center;justify-content:center;gap:8px;color:var(--paper);background:repeating-conic-gradient(from 0deg at 50% 45%,var(--hot) 0 15deg,var(--hot2) 15deg 30deg)}
-.bib.back .nm{font-family:var(--body);font-weight:900;font-size:13px;text-shadow:1px 1px 0 var(--ink)}
-.bib.back .num{color:var(--ink);background:var(--sun);font-size:30px;min-width:58px;height:58px}
+.bib .cover .nm{font-family:var(--body);font-weight:900;font-size:13px;text-shadow:1px 1px 0 var(--ink)}
+.bib .cover .num{color:var(--ink);background:var(--sun);font-size:30px;min-width:58px;height:58px}
 .bib.used .band{filter:saturate(.35)}
 .hands{display:grid;gap:10px}
 .hand{display:flex;flex-wrap:wrap;gap:6px;align-items:center}
@@ -113,7 +113,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .check .hint{font-weight:400}
 
 /* Cards with rules */
-.bibs{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
+.bibs{grid-template-columns:repeat(auto-fill,minmax(210px,1fr))}
 .bib .art{display:block;border-bottom:4px solid var(--ink);background:var(--paper);height:200px}
 .bib .art img{display:block;width:100%;height:100%;object-fit:cover}
 .bib .body{align-content:start;padding:10px 12px 14px;gap:6px}
@@ -138,3 +138,10 @@ h2:focus{outline:none}
 .lang select{font:inherit;color:inherit;background:var(--card);border:3px solid var(--ink);border-radius:10px;padding:5px 8px;cursor:pointer}
 .bib .orig{font-size:12px;font-weight:700;color:var(--muted)}
 .foot p:empty{display:none}
+
+/* Card, action and notes share rows across the grid, so every card in a row has the same height */
+.bibs>.slot{grid-row:span 3;grid-template-rows:subgrid;row-gap:10px}
+.bib.back{position:relative}
+.bib .sizer{visibility:hidden;flex:1;align-self:stretch;display:flex;flex-direction:column}
+.bib .cover{position:absolute;inset:0;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:8px}
+.slot>.btn,.slot>.notes{align-self:start}
