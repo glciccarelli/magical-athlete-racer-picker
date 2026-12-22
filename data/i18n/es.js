@@ -26,8 +26,6 @@ export default {
     'setup.doubleHint': 'Dos corredores por carrera. Se activa solo con 3 jugadores o menos.',
     'setup.races': 'Carreras',
     'setup.sets': 'Corredores en juego',
-    'setup.custom': 'Corredores propios',
-    'setup.customHint': 'Opcional, uno por línea. Se suman al mazo.',
     'setup.max': 'máximo {max} con {count} jugadores',
     'setup.playerName': 'Jugador {n}',
     'setup.playerLabel': 'Nombre del jugador {n}',

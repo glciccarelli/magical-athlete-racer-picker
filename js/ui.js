@@ -46,22 +46,10 @@ function save() {
 }
 
 // ---------- Cards ----------
-const racerName = i => {
-  const {id, name} = state.racers[i];
-  return esc(id ? racerText(BY_ID.get(id)).name : name);
-};
-
-function cardFace(i, tag = '') {
-  const {id} = state.racers[i];
-  if (id) return racerFace(BY_ID.get(id), tag);
-  return `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>` +
-    `<span class="body"><span class="nm">${racerName(i)}</span>${tag}</span>`;
-}
-
-function cardNotes(i) {
-  const {id} = state.racers[i];
-  return id ? racerNotes(id, interactionsFor(id, state.racers), `data-notes="${i}"`) : '';
-}
+const racer = i => BY_ID.get(state.racers[i].id);
+const racerName = i => esc(racerText(racer(i)).name);
+const cardFace = (i, tag) => racerFace(racer(i), tag);
+const cardNotes = i => racerNotes(racer(i).id, interactionsFor(racer(i).id, state.racers), `data-notes="${i}"`);
 
 // ---------- Main render ----------
 // Selector used to find a control again after a re-render.
@@ -108,7 +96,6 @@ function render() {
 function drawSetup() {
   const c = state.setup;
   $('players-count').value = c.count;
-  $('custom').value = c.custom;
   drawSets();
   drawNames();
   updateSetup();
@@ -219,7 +206,6 @@ function bindSetup() {
     const b = e.target.closest('[data-move]');
     if (b) moveSeat(+b.id.split('-')[1], +b.dataset.move);
   });
-  on('custom', 'input', el => { state.setup.custom = el.value; });
   on('double', 'change', el => { state.setup.double = el.checked; state.setup.doubleAuto = false; });
   on('sets', 'change', onSetsChange);
   $('sets').addEventListener('click', e => {
