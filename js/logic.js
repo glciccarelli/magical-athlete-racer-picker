@@ -1,11 +1,11 @@
-// ---------- Lógica pura (sin DOM) ----------
+// ---------- Pure logic (no DOM) ----------
 import {INTERACTIONS} from '../data/interactions.js';
 import {RACERS} from '../data/racers.js';
 
 export const STATE_VERSION = 2;
 export const MAX_PLAYERS = 500;
 export const PHASES = ['setup', 'order', 'draft', 'game'];
-// El juego base siempre se juega; el resto es opcional.
+// The base game is always in play; the rest is optional.
 export const OPTIONAL_SETS = ['second-wind', 'extra-mile'];
 
 const RACER_IDS = new Set(RACERS.map(r => r.id));
@@ -23,7 +23,7 @@ export function defaultState() {
   };
 }
 
-// ---------- Guardado: validación y migración ----------
+// ---------- Saved state: validation and migration ----------
 const isInt = (n, min, max) => Number.isInteger(n) && n >= min && n <= max;
 const isObject = x => typeof x === 'object' && x !== null && !Array.isArray(x);
 
@@ -52,7 +52,7 @@ export function isValidState(s) {
   return true;
 }
 
-// De una partida v1 solo se rescatan los jugadores.
+// Only the players are carried over from a v1 game.
 export function migrateV1(old) {
   const s = defaultState();
   const c = old?.setup ?? {};
@@ -63,12 +63,12 @@ export function migrateV1(old) {
   return s;
 }
 
-// ---------- Mesa ----------
+// ---------- Table ----------
 export function parseRoster(text) {
   return String(text || '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
 }
 
-// Corredores en juego: {id} si es de un set, {name} si lo agregaron a mano.
+// Racers in play: {id} if it comes from a set, {name} if it was added by hand.
 export function racerPool(setup) {
   return [
     ...RACERS.filter(r => r.set === 'base' || setup.sets[r.set]).map(r => ({id: r.id})),
@@ -84,7 +84,7 @@ export function targetHand(s) {
   return s.races * s.perRace;
 }
 
-// Interacciones de un corredor con otros que también están en juego; primero las generales.
+// A racer's interactions with others that are also in play; general ones first.
 export function interactionsFor(id, racers) {
   const inPlay = new Set(racers.map(r => r.id));
   const list = INTERACTIONS.filter(x => x.racers.includes(id) && x.racers.every(r => inPlay.has(r)));
@@ -100,7 +100,7 @@ export function shuffle(list) {
   return a;
 }
 
-// ---------- Orden ----------
+// ---------- Order ----------
 export function beginOrder(s) {
   const c = s.setup;
   s.racers = racerPool(c);
@@ -128,11 +128,11 @@ export function orderAdd(s, i) {
 
 export function orderUndo(s) {
   if (s.order.length <= 1) return;
-  if (s.order.length === s.players.length) s.order.pop(); // el último se agregó solo
+  if (s.order.length === s.players.length) s.order.pop(); // the last one was added automatically
   if (s.order.length > 1) s.order.pop();
 }
 
-// ---------- Reparto ----------
+// ---------- Draft ----------
 export function beginDraft(s) {
   s.draft = {deck: shuffle(s.racers.map((_, i) => i)), table: [], seq: [], pos: 0, round: 0};
   s.history = [];

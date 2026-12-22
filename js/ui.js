@@ -1,4 +1,4 @@
-// ---------- Interfaz ----------
+// ---------- User interface ----------
 import {RACERS} from '../data/racers.js';
 import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
 import {
@@ -13,7 +13,7 @@ const BY_ID = new Map(RACERS.map(r => [r.id, r]));
 let state;
 let noticeKey = null;
 
-// ---------- Ayudas ----------
+// ---------- Helpers ----------
 const $ = id => document.getElementById(id);
 const ESCAPES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
 const esc = text => String(text).replace(/[&<>"']/g, c => ESCAPES[c]);
@@ -44,7 +44,7 @@ function save() {
   else if (saved && noticeKey === 'notice.saveFailed') showNotice(null);
 }
 
-// ---------- Cartas ----------
+// ---------- Cards ----------
 const racerName = i => {
   const {id, name} = state.racers[i];
   return esc(id ? racerText(BY_ID.get(id)).name : name);
@@ -57,12 +57,12 @@ function cardFace(i, tag = '') {
     ? `<span class="art"><img src="${r.image}" alt="${esc(t('card.art', {name: text.name}))}" loading="lazy" width="300" height="300"></span>`
     : `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>`;
   const rule = r ? `<span class="power" lang="${text.lang}">${esc(text.power)}</span><span class="rule" lang="${text.lang}">${esc(text.rule)}</span>` : '';
-  // El nombre original ayuda a encontrar la carta física en inglés.
+  // The original name helps find the physical English card.
   const original = r && text.name !== r.name ? `<span class="orig" lang="en">${esc(r.name)}</span>` : '';
   return `${top}<span class="body"><span class="nm">${racerName(i)}</span>${original}${tag}${rule}</span>`;
 }
 
-// Desplegable aparte: no puede ir adentro del botón de la carta.
+// Kept outside the card: a <details> cannot be nested in a button.
 function cardNotes(i) {
   const {id} = state.racers[i];
   const list = id ? interactionsFor(id, state.racers) : [];
@@ -74,8 +74,8 @@ function cardNotes(i) {
   return `<details class="notes" data-notes="${i}"><summary>${t('card.notes', {n: list.length})}</summary><ul>${items.join('')}</ul></details>`;
 }
 
-// ---------- Dibujo general ----------
-// Selector para reencontrar un control después de redibujar.
+// ---------- Main render ----------
+// Selector used to find a control again after a re-render.
 function controlSelector(el) {
   if (!el || el === document.body) return null;
   if (el.id) return `#${el.id}`;
@@ -106,7 +106,7 @@ function render() {
     const notes = section.querySelector(`[data-notes="${i}"]`);
     if (notes) notes.open = true;
   }
-  // Sin esto, quien juega con teclado vuelve al principio de la página en cada toque.
+  // Without this, keyboard users are sent back to the top of the page on every action.
   if (focused) {
     const target = phaseChanged ? null : document.querySelector(`${focused}:not(:disabled)`);
     (target || section.querySelector('h2')).focus({preventScroll: true});
@@ -115,7 +115,7 @@ function render() {
   save();
 }
 
-// ---------- 1 Mesa ----------
+// ---------- 1 Table ----------
 function drawSetup() {
   const c = state.setup;
   $('players-count').value = c.count;
@@ -163,7 +163,7 @@ function updateSetup() {
 }
 
 function bindSetup() {
-  // Lee un entero >= 1 de un campo numérico; ignora lo que está a medio escribir.
+  // Reads an integer >= 1 from a number field; ignores half-typed values.
   const onNumber = (id, apply) => $(id).addEventListener('input', e => {
     const n = parseInt(e.target.value, 10);
     if (n >= 1) { apply(n); updateSetup(); }
@@ -182,7 +182,7 @@ function bindSetup() {
   $('start').addEventListener('click', () => { beginOrder(state); render(); });
 }
 
-// ---------- 2 Orden ----------
+// ---------- 2 Order ----------
 function renderOrder() {
   const {order, players, racers, setup} = state;
   const rest = orderRemaining(state);
@@ -216,7 +216,7 @@ function onOrderClick(b) {
   return true;
 }
 
-// ---------- 3 Reparto ----------
+// ---------- 3 Draft ----------
 function renderDraft() {
   const {draft: d, history, order, players} = state;
   const target = targetHand(state);
@@ -248,7 +248,7 @@ function onDraftClick(b) {
   return true;
 }
 
-// ---------- 4 Carreras ----------
+// ---------- 4 Races ----------
 function podium() {
   const {players} = state;
   const rank = players.map((_, i) => i).sort((a, b) => players[b].score - players[a].score);
@@ -263,7 +263,7 @@ function gameCard(i, slot, owner) {
       `<span class="num">?</span><span class="nm">${t('game.hidden')}</span></button></div>`;
   }
   const tag = ran ? `<span class="tag plain">${t('game.ran', {race: ran})}</span>` : '';
-  // Una carta que ya corrió queda siempre a la vista.
+  // A card that has already raced always stays face up.
   const flip = ran ? 'aria-disabled="true"' : 'aria-pressed="true"';
   return `<div class="slot"><button class="bib${ran ? ' used' : ''}" data-flip="${i}" ${flip}>${cardFace(i, tag)}</button>` +
     `<button class="btn sm" data-use="${i}">${ran ? t('game.unuse') : t('game.use', {race})}</button>${cardNotes(i)}</div>`;
@@ -318,7 +318,7 @@ function onGameClick(b) {
   return true;
 }
 
-// Solo actualiza el podio: redibujar todo acá se comería el clic que sacó el foco del campo.
+// Only updates the podium: a full re-render here would swallow the click that blurred the field.
 function onScoreChange(e) {
   if (!e.target.id.startsWith('score-')) return;
   const score = Number(e.target.value) || 0;
@@ -328,12 +328,12 @@ function onScoreChange(e) {
   save();
 }
 
-// ---------- Idioma ----------
+// ---------- Language ----------
 function applyLang(lang) {
   setLang(lang);
   document.documentElement.lang = lang;
   document.title = t('page.title');
-  // Los textos salen de los diccionarios del proyecto, por eso pueden traer <b> o <i>.
+  // These texts come from the project's own dictionaries, so they may contain <b> or <i>.
   for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
   $('lang').value = lang;
   showNotice(noticeKey);
@@ -349,7 +349,7 @@ function bindLang() {
   });
 }
 
-// ---------- Arranque ----------
+// ---------- Startup ----------
 function bindPhase(id, onClick) {
   $(id).addEventListener('click', e => {
     const b = e.target.closest('button');

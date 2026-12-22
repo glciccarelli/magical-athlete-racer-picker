@@ -18,11 +18,11 @@ test('maxRaces', () => {
   assert.equal(L.maxRaces(3, 4, 1), 0);
 });
 
-test('parseRoster ignora líneas vacías y espacios', () => {
+test('parseRoster ignores blank lines and spaces', () => {
   assert.deepEqual(L.parseRoster(' A \n\n\r\nB'), ['A', 'B']);
 });
 
-test('orden por asiento: el último se agrega solo y se deshace', () => {
+test('seat order: the last player is added automatically and can be undone', () => {
   const s = game(3, {mode: 'seat'});
   assert.equal(s.order.length, 1);
   L.orderAdd(s, L.orderRemaining(s)[0]);
@@ -31,7 +31,7 @@ test('orden por asiento: el último se agrega solo y se deshace', () => {
   assert.equal(s.order.length, 1);
 });
 
-test('la ronda abre 2 x jugadores y va en serpiente', () => {
+test('a round opens 2 x players racers and snakes', () => {
   const s = game(4);
   L.beginDraft(s);
   assert.equal(s.draft.table.length, 8);
@@ -39,7 +39,7 @@ test('la ronda abre 2 x jugadores y va en serpiente', () => {
 });
 
 for (const [count, races, double] of [[2, 4, true], [3, 3, true], [4, 4, false], [5, 3, false], [9, 4, false]]) {
-  test(`reparto completo: ${count} jugadores, ${races} carreras${double ? ', doble' : ''}`, () => {
+  test(`full draft: ${count} players, ${races} races${double ? ', double' : ''}`, () => {
     const s = game(count, {races, double});
     L.beginDraft(s);
     playDraft(s);
@@ -50,14 +50,14 @@ for (const [count, races, double] of [[2, 4, true], [3, 3, true], [4, 4, false],
   });
 }
 
-test('el máximo de carreras siempre se puede repartir', () => {
+test('the maximum number of races can always be dealt', () => {
   const s = game(4, {races: L.maxRaces(36, 4, 1), sets: {}});
   L.beginDraft(s);
   playDraft(s);
   assert.ok(s.players.every(p => p.hand.length === 9));
 });
 
-test('deshacer vuelve al estado anterior y una carta tomada no se elige', () => {
+test('undo restores the previous state and a taken card cannot be picked', () => {
   const s = game(4);
   L.beginDraft(s);
   const before = JSON.stringify(s.draft);
@@ -68,7 +68,7 @@ test('deshacer vuelve al estado anterior y una carta tomada no se elige', () => 
   assert.equal(JSON.stringify(s.draft), before);
 });
 
-test('selección de sets: la base siempre está y el máximo se recalcula', () => {
+test('set selection: base is always in and the maximum is recalculated', () => {
   const pool = (sets, custom = '') => L.racerPool({sets, custom});
   const max = sets => L.maxRaces(pool(sets).length, 4, 1);
   assert.equal(pool({}).length, 36);
@@ -78,14 +78,14 @@ test('selección de sets: la base siempre está y el máximo se recalcula', () =
   assert.deepEqual([max({}), max({'second-wind': true}), max({'extra-mile': true})], [9, 18, 17]);
 });
 
-test('los corredores propios se suman al mazo', () => {
-  const pool = L.racerPool({sets: {}, custom: 'Mi perro\n\nMi gato'});
+test('custom racers are added to the deck', () => {
+  const pool = L.racerPool({sets: {}, custom: 'My dog\n\nMy cat'});
   assert.equal(pool.length, 38);
-  assert.deepEqual(pool.slice(-2), [{name: 'Mi perro'}, {name: 'Mi gato'}]);
+  assert.deepEqual(pool.slice(-2), [{name: 'My dog'}, {name: 'My cat'}]);
 });
 
-test('una partida v1 conserva solo cantidad y nombres de jugadores', () => {
-  const v1 = {phase: 'game', setup: {count: 3, names: ['Ana', 'Beto', null, 'Viejo'], roster: 'X', races: 9, racesAuto: false}, players: [{score: 5}]};
+test('a v1 game keeps only the player count and names', () => {
+  const v1 = {phase: 'game', setup: {count: 3, names: ['Ana', 'Beto', null, 'Extra'], roster: 'X', races: 9, racesAuto: false}, players: [{score: 5}]};
   const s = L.migrateV1(v1);
   const expected = L.defaultState();
   Object.assign(expected.setup, {count: 3, names: ['Ana', 'Beto', '']});
@@ -93,7 +93,7 @@ test('una partida v1 conserva solo cantidad y nombres de jugadores', () => {
   assert.deepEqual(L.migrateV1({setup: {count: 'x', names: 7}}), L.defaultState());
 });
 
-test('interacciones solo con corredores en juego, generales primero', () => {
+test('interactions only with racers in play, general ones first', () => {
   const base = L.racerPool({sets: {}, custom: ''});
   const all = L.racerPool({sets: {'second-wind': true}, custom: ''});
   const inBase = L.interactionsFor('baba-yaga', base);
@@ -101,10 +101,10 @@ test('interacciones solo con corredores en juego, generales primero', () => {
   assert.ok(inBase[0].general);
   assert.ok(!inBase.some(x => x.racers.includes('kraken')));
   assert.ok(inAll.some(x => x.racers.includes('kraken')));
-  assert.deepEqual(L.interactionsFor(undefined, [{name: 'Propio'}]), []);
+  assert.deepEqual(L.interactionsFor(undefined, [{name: 'Custom'}]), []);
 });
 
-test('isValidState acepta cada fase real y rechaza estados rotos', () => {
+test('isValidState accepts every real phase and rejects broken states', () => {
   const s = game(3, {races: 2});
   const roundTrip = x => JSON.parse(JSON.stringify(x));
   assert.ok(L.isValidState(L.defaultState()));
@@ -121,6 +121,6 @@ test('isValidState acepta cada fase real y rechaza estados rotos', () => {
   }
   assert.equal(L.isValidState({...draft, draft: null}), false);
   assert.equal(L.isValidState({...draft, order: [99]}), false);
-  assert.equal(L.isValidState({...draft, racers: [{id: 'no-existe'}]}), false);
+  assert.equal(L.isValidState({...draft, racers: [{id: 'does-not-exist'}]}), false);
   assert.equal(L.isValidState({...roundTrip(s), game: null}), false);
 });

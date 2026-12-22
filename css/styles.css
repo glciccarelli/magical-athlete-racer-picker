@@ -1,4 +1,4 @@
-/* Plan: mesa de juego roja. Fondo rojo, cartón crema, amarillo y azul de acento, piezas de cartón con borde grueso y sombra dura, un peón de color por jugador, bandera a cuadros arriba. Un solo tema a propósito. */
+/* Look: a red game table. Red background, cream cardboard, yellow and blue accents, cardboard pieces with thick borders and hard shadows, one coloured pawn per player, checkered flag on top. Single theme on purpose. */
 :root{color-scheme:light;--bg:#C9302C;--on-bg:#FFF3DC;--pop:#FFD23F;--h-shadow:3px 3px 0 var(--ink);--bg-soft:#FFD9CF;--foot:#F3E6CC;--ink:#1A1A1A;--card:#FBF1DC;--paper:#FFF8E7;--muted:#6A5F52;--sun:#FFC72C;--hot:#2D6BE0;--hot2:#5B90F0;--mint:#3CCB8F;
   --display:"Titan One","Arial Rounded MT Bold","Arial Black",sans-serif;--body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif}
 *{box-sizing:border-box}
@@ -110,7 +110,7 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 #custom{min-height:110px}
 .check .hint{font-weight:400}
 
-/* Cartas con regla */
+/* Cards with rules */
 .bibs{grid-template-columns:repeat(auto-fill,minmax(210px,1fr));align-items:start}
 .bib .art{display:block;border-bottom:4px solid var(--ink);background:var(--paper);height:200px}
 .bib .art img{display:block;width:100%;height:100%;object-fit:cover}

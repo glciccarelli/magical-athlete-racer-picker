@@ -6,13 +6,13 @@ import {INTERACTIONS} from '../data/interactions.js';
 
 const unique = list => new Set(list).size === list.length;
 
-test('36 base, 36 Second Wind y 32 Extra Mile', () => {
+test('36 base, 36 Second Wind and 32 Extra Mile racers', () => {
   const count = set => RACERS.filter(r => r.set === set).length;
   assert.deepEqual(['base', 'second-wind', 'extra-mile'].map(count), [36, 36, 32]);
   assert.equal(RACERS.length, 104);
 });
 
-test('ids únicos, textos completos e imagen existente', () => {
+test('unique ids, complete texts and existing images', () => {
   assert.ok(unique(RACERS.map(r => r.id)));
   for (const r of RACERS) {
     assert.match(r.id, /^[a-z0-9-]+$/);
@@ -21,7 +21,7 @@ test('ids únicos, textos completos e imagen existente', () => {
   }
 });
 
-test('las interacciones apuntan a corredores que existen', () => {
+test('interactions point to existing racers', () => {
   const ids = new Set(RACERS.map(r => r.id));
   assert.ok(unique(INTERACTIONS.map(i => i.id)));
   for (const i of INTERACTIONS) {
