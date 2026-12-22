@@ -42,7 +42,7 @@ test('every data-i18n key in the HTML exists', () => {
 
 test('every key used in ui.js exists', () => {
   const js = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
-  for (const [, key] of js.matchAll(/'((?:setup|order|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
+  for (const [, key] of js.matchAll(/'((?:setup|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
 test('pickLang: saved choice, then browser, then English', () => {

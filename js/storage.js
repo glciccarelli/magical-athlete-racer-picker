@@ -1,8 +1,8 @@
 // ---------- localStorage persistence ----------
-import {isValidState, migrateV1} from './logic.js';
+import {isValidState, migrateOld} from './logic.js';
 
-const KEY = 'magical-athlete-reparto-v2';
-const OLD_KEY = 'magical-athlete-reparto-v1';
+const KEY = 'magical-athlete-reparto-v3';
+const OLD_KEYS = ['magical-athlete-reparto-v2', 'magical-athlete-reparto-v1'];
 
 // Returns false if the browser refused to save.
 export function saveState(state) {
@@ -27,9 +27,9 @@ export function loadState() {
   const saved = read(KEY);
   if (isValidState(saved)) return {state: saved, notice: null};
   if (saved !== null) return {state: null, notice: 'notice.discarded'};
-  const old = read(OLD_KEY);
-  try { localStorage.removeItem(OLD_KEY); } catch { /* no access to localStorage */ }
-  if (old?.setup) return {state: migrateV1(old), notice: 'notice.migrated'};
+  const old = OLD_KEYS.map(read).find(s => s?.setup);
+  try { OLD_KEYS.forEach(key => localStorage.removeItem(key)); } catch { /* no access to localStorage */ }
+  if (old) return {state: migrateOld(old), notice: 'notice.migrated'};
   return {state: null, notice: null};
 }
 

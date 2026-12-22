@@ -2,8 +2,8 @@
 import {RACERS} from '../data/racers.js';
 import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
 import {
-  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, beginOrder, defaultState, interactionsFor, maxRaces,
-  orderAdd, orderRemaining, orderUndo, pick, racerPool, targetHand, undoPick,
+  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, drawStarter, interactionsFor, maxRaces,
+  pick, racerPool, targetHand, undoPick,
 } from './logic.js';
 import {loadLang, loadState, saveLang, saveState} from './storage.js';
 
@@ -99,7 +99,7 @@ function render() {
   $('reset-box').hidden = state.phase === 'setup';
   $('reset').hidden = false;
   $('reset-confirm').hidden = true;
-  ({setup: drawSetup, order: renderOrder, draft: renderDraft, game: renderGame})[state.phase]();
+  ({setup: drawSetup, draft: renderDraft, game: renderGame})[state.phase]();
 
   const section = $(`p-${state.phase}`);
   for (const i of openNotes) {
@@ -121,8 +121,6 @@ function drawSetup() {
   $('players-count').value = c.count;
   $('custom').value = c.custom;
   for (const set of OPTIONAL_SETS) $(`set-${set}`).checked = Boolean(c.sets[set]);
-  $('mode-seat').checked = c.mode === 'seat';
-  $('mode-random').checked = c.mode === 'random';
   drawNames();
   updateSetup();
   $('races').value = c.races;
@@ -131,8 +129,22 @@ function drawSetup() {
 function drawNames() {
   const {count, names} = state.setup;
   $('names').innerHTML = Array.from({length: count}, (_, i) =>
+    `<li><span class="seat">${i + 1}</span>` +
     `<input type="text" id="name-${i}" placeholder="${t('setup.playerName', {n: i + 1})}" aria-label="${t('setup.playerLabel', {n: i + 1})}"` +
-    ` value="${esc(names[i] || '')}" style="--pc:${playerColor(i)}">`).join('');
+    ` value="${esc(names[i] || '')}" style="--pc:${playerColor(i)}">` +
+    `<button class="btn sm" id="up-${i}" data-move="-1" aria-label="${t('setup.moveUp', {n: i + 1})}"${attr('disabled', i === 0)}>↑</button>` +
+    `<button class="btn sm" id="down-${i}" data-move="1" aria-label="${t('setup.moveDown', {n: i + 1})}"${attr('disabled', i === count - 1)}>↓</button></li>`).join('');
+}
+
+// Swaps two neighbours in the seating order and keeps focus on the player that moved.
+function moveSeat(from, step) {
+  const {names, count} = state.setup;
+  const to = from + step;
+  [names[from], names[to]] = [names[to] || '', names[from] || ''];
+  drawNames();
+  const atEdge = to === 0 || to === count - 1;
+  $(`${(step < 0) === !atEdge ? 'up' : 'down'}-${to}`).focus();
+  save();
 }
 
 function updateSetup() {
@@ -158,7 +170,6 @@ function updateSetup() {
   $('setup-sum').textContent = summary;
   $('setup-sum').classList.toggle('bad', !ok);
   $('start').disabled = !ok;
-  $('start').textContent = t(c.mode === 'random' ? 'setup.startRandom' : 'setup.startSeat');
   save();
 }
 
@@ -174,52 +185,44 @@ function bindSetup() {
   onNumber('races', n => { state.setup.races = n; state.setup.racesAuto = false; });
   $('races').addEventListener('blur', () => { $('races').value = state.setup.races; });
   $('names').addEventListener('input', e => { state.setup.names[+e.target.id.split('-')[1]] = e.target.value; save(); });
+  $('names').addEventListener('click', e => {
+    const b = e.target.closest('[data-move]');
+    if (b) moveSeat(+b.id.split('-')[1], +b.dataset.move);
+  });
   on('custom', 'input', el => { state.setup.custom = el.value; });
   on('double', 'change', el => { state.setup.double = el.checked; state.setup.doubleAuto = false; });
-  on('mode-seat', 'change', () => { state.setup.mode = 'seat'; });
-  on('mode-random', 'change', () => { state.setup.mode = 'random'; });
   for (const set of OPTIONAL_SETS) on(`set-${set}`, 'change', el => { state.setup.sets[set] = el.checked; });
-  $('start').addEventListener('click', () => { beginOrder(state); render(); });
+  $('start').addEventListener('click', () => { beginDraft(state); render(); });
 }
 
-// ---------- 2 Order ----------
-function renderOrder() {
-  const {order, players, racers, setup} = state;
-  const rest = orderRemaining(state);
-  const full = rest.length === 0;
-  const first = playerName(order[0]);
-  const last = playerName(order[order.length - 1]);
-  const next = full
-    ? `<p class="sum">${t('order.summary', {first, last, open: Math.min(2 * players.length, racers.length), n: targetHand(state)})}</p>`
-    : `<div class="panel stack"><p class="lead sm">${t('order.next', {name: last})}</p><div class="row">` +
-      rest.map(p => `<button class="btn" data-next="${p}">${playerTag(p)}</button>`).join('') + '</div></div>';
-  $('p-order').innerHTML =
-    `<h2 tabindex="-1">${t('order.title')}</h2>` +
-    `<p class="lead">${t('order.first', {name: `<b>${first}</b>`})}</p>` +
-    `<ol class="order">${order.map((p, i) => `<li><span class="pos">${i + 1}</span>${playerTag(p)}</li>`).join('')}</ol>` +
-    next +
-    '<div class="row">' +
-    button('to-draft', t('order.toDraft'), {cls: 'go', disabled: !full}) +
-    (setup.mode === 'seat' && order.length > 1 ? button('order-undo', t('order.undo')) : '') +
-    button('order-again', t('order.again')) +
-    button('order-back', t('order.back'), {cls: 'ghost'}) +
-    '</div>';
-}
-
-function onOrderClick(b) {
-  if (b.dataset.next !== undefined) orderAdd(state, +b.dataset.next);
-  else if (b.id === 'order-undo') orderUndo(state);
-  else if (b.id === 'order-again') beginOrder(state);
-  else if (b.id === 'order-back') state.phase = 'setup';
-  else if (b.id === 'to-draft') beginDraft(state);
-  else return false;
-  return true;
-}
-
-// ---------- 3 Draft ----------
-function renderDraft() {
-  const {draft: d, history, order, players} = state;
+// ---------- 2 Draft ----------
+function handsPanel() {
   const target = targetHand(state);
+  const hands = state.players.map(({hand}, p) =>
+    `<div class="hand"><b>${playerTag(p)} <span class="muted">${hand.length}/${target}</span></b>` +
+    hand.map(i => `<span class="chip">${racerName(i)}</span>`).join('') + '</div>');
+  return `<div class="panel hands">${hands.join('')}</div>`;
+}
+
+const totalRounds = () => Math.ceil(targetHand(state) / 2);
+
+// Every round starts here: the seats are fixed, the starter is drawn again.
+function renderDraw() {
+  const {draft: d, history, players} = state;
+  $('p-draft').innerHTML =
+    `<h2 tabindex="-1">${t('draw.title', {round: `<span>${d.round}</span>`, rounds: totalRounds()})}</h2>` +
+    `<p class="lead sm">${t('draw.hint')}</p>` +
+    `<ol class="order">${players.map((_, p) => `<li><span class="pos">${p + 1}</span>${playerTag(p)}</li>`).join('')}</ol>` +
+    '<div class="row">' +
+    button('draw', t('draw.go'), {cls: 'go'}) +
+    (history.length ? button('undo', t('draft.undo')) : button('draft-back', t('draw.back'), {cls: 'ghost'})) +
+    '</div>' +
+    (history.length ? handsPanel() : '');
+}
+
+function renderDraft() {
+  const {draft: d, history} = state;
+  if (d.starter === null) { renderDraw(); return; }
   const current = d.seq[d.pos];
   const seqClass = i => (i < d.pos ? 'done' : i === d.pos ? 'now' : '');
   const table = d.table.map((card, i) => {
@@ -227,28 +230,25 @@ function renderDraft() {
     const tag = taken ? `<span class="tag">${playerTag(card.by)}</span>` : '';
     return `<div class="slot"><button class="bib" data-pick="${i}"${attr('disabled', taken)}>${cardFace(card.id, tag)}</button>${cardNotes(card.id)}</div>`;
   });
-  const hands = order.map(p => {
-    const {hand} = players[p];
-    return `<div class="hand"><b>${playerTag(p)} <span class="muted">${hand.length}/${target}</span></b>` +
-      hand.map(i => `<span class="chip">${racerName(i)}</span>`).join('') + '</div>';
-  });
   $('p-draft').innerHTML =
     `<div class="turn"><h2 tabindex="-1">${pawn(current, true)} ${t('draft.turn', {name: `<span>${playerName(current)}</span>`})}</h2>` +
-    `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: Math.ceil(target / 2), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
+    `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: totalRounds(), name: playerName(d.starter), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
     `<ol class="seq">${d.seq.map((p, i) => `<li class="${seqClass(i)}">${playerTag(p)}</li>`).join('')}</ol>` +
     `<div class="bibs">${table.join('')}</div>` +
     `<div class="row">${button('undo', t('draft.undo'), {disabled: !history.length})}<span class="onbg">${t('draft.deck', {n: d.deck.length})}</span></div>` +
-    `<div class="panel hands">${hands.join('')}</div>`;
+    handsPanel();
 }
 
 function onDraftClick(b) {
   if (b.dataset.pick !== undefined) pick(state, +b.dataset.pick);
+  else if (b.id === 'draw') drawStarter(state);
+  else if (b.id === 'draft-back') state.phase = 'setup';
   else if (b.id === 'undo') undoPick(state);
   else return false;
   return true;
 }
 
-// ---------- 4 Races ----------
+// ---------- 3 Races ----------
 function podium() {
   const {players} = state;
   const rank = players.map((_, i) => i).sort((a, b) => players[b].score - players[a].score);
@@ -270,10 +270,9 @@ function gameCard(i, slot, owner) {
 }
 
 function renderGame() {
-  const {game, order, players, races} = state;
-  const panels = order.map(p => {
+  const {game, players, races} = state;
+  const panels = players.map(({hand, score}, p) => {
     const name = playerName(p);
-    const {hand, score} = players[p];
     return `<div class="panel player" style="--pc:${playerColor(p)}"><div class="player-head"><h3>${pawn(p, true)}${name}</h3><div class="score">` +
       `<button class="btn sm" data-score="${p}" data-d="-1" aria-label="${t('game.minus', {name})}">−1</button>` +
       `<input type="number" id="score-${p}" value="${esc(score)}" aria-label="${t('game.points', {name})}">` +
@@ -376,7 +375,6 @@ export function start() {
   state = saved || defaultState();
   bindLang();
   bindSetup();
-  bindPhase('p-order', onOrderClick);
   bindPhase('p-draft', onDraftClick);
   bindPhase('p-game', onGameClick);
   $('p-game').addEventListener('change', onScoreChange);
