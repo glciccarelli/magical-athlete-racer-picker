@@ -35,6 +35,10 @@
 </header>
 
 <main class="wrap">
+<div class="notice" id="notice" role="status" hidden>
+  <span>Tu partida guardada era de una versión anterior. Conservamos los jugadores; el resto se empieza de nuevo.</span>
+  <button class="btn sm" id="notice-close">Entendido</button>
+</div>
 
 <section class="phase" id="p-setup">
   <h2>Armá la mesa</h2>
@@ -69,15 +73,16 @@
       </div>
     </div>
     <div class="panel stack">
-      <div class="field">
-        <label for="roster">Corredores <span class="muted" id="roster-count">(36)</span></label>
-        <textarea id="roster" spellcheck="false" aria-describedby="roster-hint"></textarea>
-        <p class="hint" id="roster-hint">Uno por línea. Pegá los nombres de tus cartas o agregá corredores inventados al final. La lista arranca numerada con los 36 del juego base.</p>
+      <div class="field" role="group" aria-labelledby="sets-legend">
+        <span class="legend" id="sets-legend">Corredores en juego <span class="muted" id="roster-count">(36)</span></span>
+        <label class="check"><input type="checkbox" checked disabled><span><b>Juego base</b> · 36 corredores<br><span class="hint">Siempre incluido.</span></span></label>
+        <label class="check"><input type="checkbox" id="set-second-wind"><span><b>Second Wind</b> · 36 corredores<br><span class="hint">Expansión oficial.</span></span></label>
+        <label class="check"><input type="checkbox" id="set-extra-mile"><span><b>Extra Mile</b> · 32 corredores <span class="badge">no oficial</span><br><span class="hint">Expansión hecha por fans.</span></span></label>
       </div>
-      <div class="row">
-        <label for="gen-count" class="legend">Lista numerada de</label>
-        <input type="number" id="gen-count" min="1" step="1" value="72" inputmode="numeric">
-        <button class="btn sm" id="gen">Generar</button>
+      <div class="field">
+        <label for="custom">Corredores propios</label>
+        <textarea id="custom" spellcheck="false" aria-describedby="custom-hint"></textarea>
+        <p class="hint" id="custom-hint">Opcional, uno por línea. Se suman al mazo.</p>
       </div>
     </div>
   </div>
@@ -100,6 +105,7 @@
     <details id="credits" open>
       <summary>Ver créditos del juego</summary>
       Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.
+      <br>Extra Mile (expansión no oficial hecha por fans): diseño de cartas de Johnnie Reynolds · arte de Dan Reynolds.
     </details>
   </div>
 </footer>

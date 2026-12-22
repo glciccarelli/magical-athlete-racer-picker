@@ -2,9 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import * as L from '../js/logic.js';
 
-function game(count, {races = 4, double = false, mode = 'random', racers = 72} = {}) {
+function game(count, {races = 4, double = false, mode = 'random', sets = {'second-wind': true, 'extra-mile': false}, custom = ''} = {}) {
   const s = L.defaultState();
-  Object.assign(s.setup, {count, races, double, mode, roster: L.numbered(racers)});
+  Object.assign(s.setup, {count, races, double, mode, sets, custom});
   L.beginOrder(s);
   return s;
 }
@@ -51,7 +51,7 @@ for (const [count, races, double] of [[2, 4, true], [3, 3, true], [4, 4, false],
 }
 
 test('el máximo de carreras siempre se puede repartir', () => {
-  const s = game(4, {races: L.maxRaces(36, 4, 1), racers: 36});
+  const s = game(4, {races: L.maxRaces(36, 4, 1), sets: {}});
   L.beginDraft(s);
   playDraft(s);
   assert.ok(s.players.every(p => p.hand.length === 9));
@@ -66,4 +66,29 @@ test('deshacer vuelve al estado anterior y una carta tomada no se elige', () => 
   assert.equal(s.draft.pos, 1);
   L.undoPick(s);
   assert.equal(JSON.stringify(s.draft), before);
+});
+
+test('selección de sets: la base siempre está y el máximo se recalcula', () => {
+  const pool = (sets, custom = '') => L.racerPool({sets, custom});
+  const max = sets => L.maxRaces(pool(sets).length, 4, 1);
+  assert.equal(pool({}).length, 36);
+  assert.equal(pool({'second-wind': true}).length, 72);
+  assert.equal(pool({'extra-mile': true}).length, 68);
+  assert.equal(pool({'second-wind': true, 'extra-mile': true}).length, 104);
+  assert.deepEqual([max({}), max({'second-wind': true}), max({'extra-mile': true})], [9, 18, 17]);
+});
+
+test('los corredores propios se suman al mazo', () => {
+  const pool = L.racerPool({sets: {}, custom: 'Mi perro\n\nMi gato'});
+  assert.equal(pool.length, 38);
+  assert.deepEqual(pool.slice(-2), [{name: 'Mi perro'}, {name: 'Mi gato'}]);
+});
+
+test('una partida v1 conserva solo cantidad y nombres de jugadores', () => {
+  const v1 = {phase: 'game', setup: {count: 3, names: ['Ana', 'Beto', null, 'Viejo'], roster: 'X', races: 9, racesAuto: false}, players: [{score: 5}]};
+  const s = L.migrateV1(v1);
+  const expected = L.defaultState();
+  Object.assign(expected.setup, {count: 3, names: ['Ana', 'Beto', '']});
+  assert.deepEqual(s, expected);
+  assert.deepEqual(L.migrateV1({setup: {count: 'x', names: 7}}), L.defaultState());
 });
