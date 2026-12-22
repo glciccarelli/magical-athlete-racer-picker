@@ -1,0 +1,8 @@
+{
+  "name": "magical-athlete-racer-picker",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "test": "node --test"
+  }
+}

@@ -1,0 +1,110 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Reparto de corredores Magical Athlete</title>
+<meta name="description" content="Ayudante no oficial para el juego de mesa Magical Athlete: sortea el orden, reparte los corredores y lleva el marcador.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+<header class="top">
+  <div class="top-in">
+    <div>
+      <h1>Magical Athlete</h1>
+      <p>Reparto de corredores y marcador</p>
+    </div>
+    <div class="row">
+      <ol class="steps" id="steps">
+        <li data-step="setup" class="on">1 Mesa</li>
+        <li data-step="order">2 Orden</li>
+        <li data-step="draft">3 Reparto</li>
+        <li data-step="game">4 Carreras</li>
+      </ol>
+      <span id="reset-box" class="row" hidden>
+        <button class="btn sm" id="reset">Nueva partida</button>
+        <span id="reset-confirm" class="row" hidden>
+          <button class="btn sm go" id="reset-yes">Sí, borrar esta partida</button>
+          <button class="btn sm" id="reset-no">Cancelar</button>
+        </span>
+      </span>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+
+<section class="phase" id="p-setup">
+  <h2>Armá la mesa</h2>
+  <div class="setup-grid">
+    <div class="panel stack">
+      <div class="field">
+        <label for="players-count">Jugadores</label>
+        <input type="number" id="players-count" min="2" step="1" value="4" inputmode="numeric">
+        <p class="hint">Sin tope fijo: el límite lo pone la cantidad de corredores.</p>
+      </div>
+      <div class="field">
+        <span class="legend">Nombres</span>
+        <div class="names" id="names">
+          <input type="text" id="name-0" placeholder="Jugador 1" aria-label="Nombre del jugador 1">
+          <input type="text" id="name-1" placeholder="Jugador 2" aria-label="Nombre del jugador 2">
+          <input type="text" id="name-2" placeholder="Jugador 3" aria-label="Nombre del jugador 3">
+          <input type="text" id="name-3" placeholder="Jugador 4" aria-label="Nombre del jugador 4">
+        </div>
+      </div>
+      <div class="check">
+        <input type="checkbox" id="double">
+        <label for="double"><b>Doble de corredores por jugador</b><br><span class="hint">Dos corredores por carrera. Se activa solo con 3 jugadores o menos.</span></label>
+      </div>
+      <div class="field">
+        <label for="races">Carreras</label>
+        <div class="row"><input type="number" id="races" min="1" step="1" value="4" inputmode="numeric"><span class="muted" id="races-max">máximo 9</span></div>
+      </div>
+      <div class="field">
+        <span class="legend">Orden de elección</span>
+        <label class="check"><input type="radio" name="order-mode" id="mode-seat" value="seat" checked><span>La página sortea quién arranca y ustedes marcan quién sigue en la mesa</span></label>
+        <label class="check"><input type="radio" name="order-mode" id="mode-random" value="random"><span>La página sortea todo el orden</span></label>
+      </div>
+    </div>
+    <div class="panel stack">
+      <div class="field">
+        <label for="roster">Corredores <span class="muted" id="roster-count">(36)</span></label>
+        <textarea id="roster" spellcheck="false" aria-describedby="roster-hint"></textarea>
+        <p class="hint" id="roster-hint">Uno por línea. Pegá los nombres de tus cartas o agregá corredores inventados al final. La lista arranca numerada con los 36 del juego base.</p>
+      </div>
+      <div class="row">
+        <label for="gen-count" class="legend">Lista numerada de</label>
+        <input type="number" id="gen-count" min="1" step="1" value="72" inputmode="numeric">
+        <button class="btn sm" id="gen">Generar</button>
+      </div>
+    </div>
+  </div>
+  <p class="sum" id="setup-sum">Cada jugador termina con 4 corredores. Se reparten 16 de 36.</p>
+  <div><button class="btn go" id="start">Sortear quién arranca</button></div>
+</section>
+
+<section class="phase" id="p-order" hidden></section>
+
+<section class="phase" id="p-draft" hidden></section>
+
+<section class="phase" id="p-game" hidden></section>
+
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p>Ayudante no oficial hecho por fans para <i>Magical Athlete</i>. No está afiliado ni respaldado por CMYK.</p>
+    <p><a href="https://www.cmyk.games/products/magical-athlete" target="_blank" rel="noopener">Comprar el juego</a> · <a href="https://www.youtube.com/watch?v=OXmNWrHc8xw" target="_blank" rel="noopener">Cómo jugar (video oficial)</a></p>
+    <details id="credits" open>
+      <summary>Ver créditos del juego</summary>
+      Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.
+    </details>
+  </div>
+</footer>
+<script>if(innerWidth<700)document.getElementById('credits').open=false</script>
+
+<script type="module" src="js/main.js"></script>
+</body>
+</html>
