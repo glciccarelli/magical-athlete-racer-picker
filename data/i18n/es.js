@@ -46,12 +46,14 @@ export default {
     'setup.start': 'Empezar el reparto',
 
     'draw.title': 'Ronda {round} de {rounds}: ¿quién arranca?',
-    'draw.hint': 'En cada ronda se sortea de nuevo quién arranca. Desde ahí se sigue el orden de la mesa y se vuelve en sentido inverso.',
+    'draw.hint': 'Desde quien arranque se sigue el orden de la mesa y se vuelve en sentido inverso.',
     'draw.go': 'Sortear quién arranca',
+    'draw.choose': 'O elegí quién arranca:',
     'draw.back': 'Cambiar la mesa',
 
     'draft.turn': 'Le toca a {name}',
     'draft.progress': 'Ronda {round} de {rounds} · arrancó {name} · elección {pick} de {picks}',
+    'draft.changeStarter': 'Cambiar quién arranca',
     'draft.undo': 'Deshacer la última elección',
     'draft.deck': 'Quedan {n} en el mazo',
     'draft.deck_one': 'Queda 1 en el mazo',

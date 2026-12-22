@@ -14,7 +14,7 @@ function playRound(s) {
 }
 function playDraft(s) {
   while (s.phase === 'draft') {
-    L.drawStarter(s);
+    L.startRound(s);
     playRound(s);
   }
 }
@@ -31,7 +31,7 @@ test('parseRoster ignores blank lines and spaces', () => {
 
 test('the draw winner starts, then seating order wraps around and comes back', () => {
   const s = game(4);
-  L.drawStarter(s, 2); // player 3 wins
+  L.startRound(s, 2); // player 3 wins
   assert.deepEqual(s.draft.seq, [2, 3, 0, 1, 1, 0, 3, 2]);
   assert.equal(s.draft.table.length, 8);
 });
@@ -41,27 +41,51 @@ test('every round waits for a new draw and keeps the same seating order', () => 
   assert.equal(s.draft.starter, null);
   L.pick(s, 0);
   assert.equal(s.history.length, 0, 'nothing can be picked before the draw');
-  L.drawStarter(s, 1);
-  L.drawStarter(s, 3);
+  L.startRound(s, 1);
+  L.startRound(s, 3);
   assert.equal(s.draft.starter, 1, 'a round is drawn only once');
   playRound(s);
   assert.deepEqual([s.draft.round, s.draft.starter, s.draft.table.length], [2, null, 0]);
-  L.drawStarter(s, 0);
+  L.startRound(s, 0);
   assert.deepEqual(s.draft.seq, [0, 1, 2, 3, 3, 2, 1, 0]);
 });
 
 test('the random draw can pick any player', () => {
   const starters = new Set(Array.from({length: 300}, () => {
     const s = game(4);
-    L.drawStarter(s);
+    L.startRound(s);
     return s.draft.starter;
   }));
   assert.deepEqual([...starters].sort(), [0, 1, 2, 3]);
 });
 
+test('players can pick the starter instead of drawing, in any round', () => {
+  const s = game(4);
+  L.startRound(s, 3);
+  playRound(s);
+  L.startRound(s, 3);
+  assert.deepEqual([s.draft.round, s.draft.starter], [2, 3]);
+  assert.deepEqual(s.draft.seq, [3, 0, 1, 2, 2, 1, 0, 3]);
+});
+
+test('the starter can be changed before the first pick, with the same racers', () => {
+  const s = game(4);
+  const deck = [...s.draft.deck];
+  L.startRound(s, 1);
+  const table = s.draft.table.map(c => c.id);
+  L.undoStart(s);
+  assert.deepEqual([s.draft.starter, s.draft.round, s.draft.deck], [null, 1, deck]);
+  assert.ok(L.isValidState(s));
+  L.startRound(s, 2);
+  assert.deepEqual(s.draft.table.map(c => c.id), table);
+  L.pick(s, 0);
+  L.undoStart(s);
+  assert.equal(s.draft.starter, 2, 'too late once someone has picked');
+});
+
 test('undo works across a round boundary', () => {
   const s = game(3);
-  L.drawStarter(s, 0);
+  L.startRound(s, 0);
   playRound(s);
   L.undoPick(s);
   assert.deepEqual([s.draft.round, s.draft.starter, s.draft.pos], [1, 0, 5]);
@@ -86,7 +110,7 @@ test('the maximum number of races can always be dealt', () => {
 
 test('undo restores the previous state and a taken card cannot be picked', () => {
   const s = game(4);
-  L.drawStarter(s);
+  L.startRound(s);
   const before = JSON.stringify(s.draft);
   L.pick(s, 0);
   L.pick(s, 0);
@@ -136,7 +160,7 @@ test('isValidState accepts every real phase and rejects broken states', () => {
   const roundTrip = x => JSON.parse(JSON.stringify(x));
   assert.ok(L.isValidState(L.defaultState()));
   assert.ok(L.isValidState(roundTrip(s)));
-  L.drawStarter(s);
+  L.startRound(s);
   L.pick(s, 0);
   assert.ok(L.isValidState(roundTrip(s)));
   const draft = roundTrip(s);
