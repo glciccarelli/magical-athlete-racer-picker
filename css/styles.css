@@ -10,7 +10,7 @@ button,input,textarea{font:inherit;color:inherit}
 [hidden]{display:none!important}
 @media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
 
-.wrap{flex:1 0 auto;width:100%;max-width:1040px;margin:0 auto;padding:0 20px 40px}
+.wrap{flex:1 0 auto;width:100%;max-width:1040px;margin:0 auto;padding:0 20px 16px;display:flex;flex-direction:column}
 .top{background:var(--sun);border-bottom:4px solid var(--ink)}
 .top::after{content:"";display:block;height:20px;border-top:4px solid var(--ink);background:conic-gradient(var(--ink) 25%,var(--paper) 0 50%,var(--ink) 0 75%,var(--paper) 0) 0 0/20px 20px}
 .top-in{max-width:1040px;margin:0 auto;padding:20px 20px 16px;display:flex;flex-wrap:wrap;gap:14px 24px;align-items:center;justify-content:space-between}
@@ -30,7 +30,7 @@ button,input,textarea{font:inherit;color:inherit}
 .muted{color:var(--muted)}
 .onbg{color:var(--bg-soft);font-weight:700}
 .panel{background:var(--card);border:4px solid var(--ink);border-radius:20px;padding:20px;box-shadow:6px 6px 0 var(--ink)}
-section.phase{padding-top:30px;display:grid;gap:22px;color:var(--on-bg)}
+section.phase{padding-top:30px;display:grid;grid-template-columns:minmax(0,1fr);gap:22px;color:var(--on-bg)}
 section.phase .panel{color:var(--ink)}
 section.phase>h2,.turn h2,.racebar h2{font-size:clamp(26px,4.5vw,40px);text-shadow:var(--h-shadow)}
 .pawn{width:18px;height:24px;flex:none;stroke:var(--ink);stroke-width:2;vertical-align:-5px}
@@ -154,6 +154,30 @@ h2:focus{outline:none}
 .sr-only{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-width:0}
 
+/* ---------- Racer browser ---------- */
+/* Sticks to the bottom of the screen while scrolling and rests above the footer */
+#racers-open{position:sticky;bottom:12px;z-index:3;align-self:flex-end;margin-top:auto}
+section.phase{padding-bottom:24px}
+html:has(dialog[open]){overflow:hidden}
+.racers{width:min(1080px,100% - 32px);height:calc(100vh - 32px);height:calc(100dvh - 32px);max-width:none;max-height:none;padding:0;border:4px solid var(--ink);border-radius:20px;background:var(--bg);color:var(--on-bg);overflow:hidden}
+.racers[open]{display:flex;flex-direction:column}
+.racers::backdrop{background:rgba(26,26,26,.65)}
+.racers-head{flex:none;display:grid;gap:10px;padding:14px 20px 10px;background:var(--sun);color:var(--ink);border-bottom:4px solid var(--ink)}
+.racers-title{display:flex;align-items:center;gap:12px}
+.racers-title .btn{margin-left:auto}
+.racers-title h2,.racers-title .btn{flex:none}
+.racers-head h2{font-size:28px}
+.racers-head input{background:var(--paper);border:3px solid var(--ink);border-radius:12px;padding:8px 12px;width:100%}
+.racers-filters{gap:8px}
+.racers-filters [aria-pressed=true]{background:var(--hot);color:var(--paper)}
+.racers-count{min-width:0;overflow:hidden;white-space:nowrap;text-overflow:ellipsis;font-weight:900;font-size:14px}
+.racers-list{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;padding:20px;outline:none}
+.racers-list section+section{margin-top:32px}
+.racers-list h3{font-size:24px;margin-bottom:16px;text-shadow:var(--h-shadow)}
+.racers-list h3 .badge{font-family:var(--body);text-shadow:none;vertical-align:middle}
+.racers-list .bibs{list-style:none;margin:0;padding:0}
+.racers-list .bibs .bib.still{rotate:none;transform:none;cursor:auto;box-shadow:5px 5px 0 var(--ink)}
+
 /* ---------- Responsive ---------- */
 /* Tablets and phones: landscape cards (art on the left), so more of them fit on screen */
 @media (max-width:1000px){
@@ -169,7 +193,7 @@ h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-w
 
 /* Phones */
 @media (max-width:600px){
-  .wrap{padding:0 14px 32px}
+  .wrap{padding:0 14px 12px}
   .foot{padding:6px 14px}
   .foot-in{column-gap:8px}
   .foot p,.foot summary{letter-spacing:-.01em}
@@ -184,6 +208,14 @@ h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-w
   section.phase{padding-top:20px;gap:16px}
   .panel{padding:14px;border-radius:16px;box-shadow:4px 4px 0 var(--ink)}
   .setup-grid,.bibs{gap:16px}
+  .racers{width:100%;height:100vh;height:100dvh;border:0;border-radius:0}
+  .racers-head{padding:10px 14px 8px;gap:8px}
+  .racers-title{gap:8px}
+  .racers-head h2{font-size:21px}
+  .racers-count{font-size:13px}
+  .racers-filters{display:grid;grid-template-columns:1fr 1fr}
+  .racers-filters .btn{padding-inline:6px}
+  .racers-list{padding:16px 14px}
   #start,#draw{width:100%}
   /* Whose turn it is stays in view while scrolling through the racers */
   .turn{position:sticky;top:0;z-index:2;gap:2px 12px;margin:0 -14px;padding:8px 14px;background:var(--bg);border-bottom:3px solid var(--ink)}
@@ -202,11 +234,14 @@ h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-w
   .top-in{padding:10px 20px}
   .top h1{font-size:26px}
   .top p{display:none}
+  .racers-head{grid-template-columns:1fr 1fr;padding:8px 16px;gap:8px 16px}
+  .racers-filters{grid-column:1/-1}
+  .racers-head h2{font-size:20px}
 }
 
 /* Fingers need bigger targets than a mouse pointer; 16px stops iOS from zooming into fields */
 @media (pointer:coarse){
-  .btn,.btn.sm,.lang select,input[type=number],input[type=text]{min-height:44px}
+  .btn,.btn.sm,.lang select,input[type=number],input[type=text],input[type=search]{min-height:44px}
   .btn.sm{min-width:44px}
   .lang select{font-size:16px}
   .notes summary{padding:13px 0}
