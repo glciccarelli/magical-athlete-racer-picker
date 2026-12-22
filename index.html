@@ -11,7 +11,7 @@
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
-<header class="top">
+<header class="top" id="top">
   <div class="top-in">
     <div>
       <h1>Magical Athlete</h1>
@@ -24,6 +24,7 @@
         <li data-step="draft" data-i18n="step.draft">2 Reparto</li>
         <li data-step="game" data-i18n="step.game">3 Carreras</li>
       </ol>
+      <button class="btn sm racers-open" id="racers-open" aria-haspopup="dialog" data-i18n="browse.open">Ver corredores</button>
       <span id="reset-box" class="row" hidden>
         <button class="btn sm" id="reset" data-i18n="reset.ask">Nueva partida</button>
         <span id="reset-confirm" class="row" hidden>
@@ -84,7 +85,6 @@
 
 <section class="phase" id="p-game" hidden></section>
 
-<button class="btn go" id="racers-open" aria-haspopup="dialog" data-i18n="browse.open">Ver corredores</button>
 </main>
 
 <dialog class="racers" id="racers" aria-labelledby="racers-title"></dialog>
