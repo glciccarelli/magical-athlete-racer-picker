@@ -33,8 +33,18 @@ export function loadState() {
   return {state: null, notice: null};
 }
 
-// The language is stored separately, so it survives a new game.
+// Language and theme are stored separately, so they survive a new game.
 const LANG_KEY = 'magical-athlete-lang';
+
+const THEME_KEY = 'magical-athlete-theme';
+
+export function saveTheme(theme) {
+  try { localStorage.setItem(THEME_KEY, theme); } catch { /* no access to localStorage */ }
+}
+
+export function loadTheme() {
+  try { return localStorage.getItem(THEME_KEY); } catch { return null; }
+}
 
 export function saveLang(lang) {
   try { localStorage.setItem(LANG_KEY, lang); } catch { /* no access to localStorage */ }

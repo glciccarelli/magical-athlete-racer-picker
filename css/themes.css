@@ -1,0 +1,15 @@
+/* Colour themes. Each one is named after a racer and built from the colours of its art.
+   The default theme lives in :root (styles.css). To add one: add a block here, its id to
+   js/themes.js and its 'theme.<id>' name to data/i18n/. */
+
+/* Green field, blue sky, yellow legs and the red hut */
+[data-theme=baba-yaga]{--bg:#0B7A3A;--head:#659BD7;--sun:#F3DA0B;--hot:#C71C24;--hot2:#E4565C;--mint:#8FC4F0;--pop:#F3DA0B;--bg-soft:#DDF3D8;--card:#FBF6DC;--paper:#FFFCEB}
+
+/* Orange shell on a blue background */
+[data-theme=egg]{--bg:#4A5FAE;--head:#F37316;--sun:#F98A2F;--hot:#0E7A3B;--hot2:#3FA35F;--mint:#7CC9E4;--pop:#FFC24A;--bg-soft:#E3E8FF;--card:#FFF4E4;--paper:#FFFAF2}
+
+/* Purple hair, magenta face, yellow background and blue glasses */
+[data-theme=genius]{--bg:#7A3A9C;--head:#F15BB5;--sun:#F8E004;--hot:#4459AE;--hot2:#7388D6;--mint:#8DB9EA;--pop:#F8E004;--bg-soft:#F6DDFA;--card:#FDF0F6;--paper:#FFF9FC}
+
+/* The dark one: black fur, pale green face, orange and purple accents */
+[data-theme=gloth]{--title:#E67A2B;--bg:#3B3D37;--head:#D3E1C6;--sun:#E67A2B;--hot:#794D8C;--hot2:#A084B0;--mint:#A3B65C;--pop:#F29A52;--bg-soft:#DCE5D2;--ink:#0B0C09;--card:#E9EFE0;--paper:#F7FAF1;--muted:#565C4E;--foot:#D3E1C6}
