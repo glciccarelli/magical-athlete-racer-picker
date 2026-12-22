@@ -1,22 +1,22 @@
 // ---------- User interface ----------
 import {RACERS} from '../data/racers.js';
-import {LANGS, getLang, interactionText, pickLang, racerText, setLang, t} from './i18n.js';
+import {SETS} from '../data/sets.js';
+import {bindBrowser} from './browser.js';
+import {BY_ID, esc, racerFace, racerNotes} from './cards.js';
+import {LANGS, getLang, pickLang, racerText, setLang, t} from './i18n.js';
 import {
-  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
+  MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
   maxRaces, pick, racerPool, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
 import {loadLang, loadState, saveLang, saveState} from './storage.js';
 
 const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B', '#9B7BF2', '#B5DD4A'];
-const BY_ID = new Map(RACERS.map(r => [r.id, r]));
 
 let state;
 let noticeKey = null;
 
 // ---------- Helpers ----------
 const $ = id => document.getElementById(id);
-const ESCAPES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
-const esc = text => String(text).replace(/[&<>"']/g, c => ESCAPES[c]);
 const attr = (name, on) => (on ? ` ${name}` : '');
 
 const playerColor = i => PAWNS[i % PAWNS.length];
@@ -51,27 +51,15 @@ const racerName = i => {
 };
 
 function cardFace(i, tag = '') {
-  const r = BY_ID.get(state.racers[i].id);
-  const text = r && racerText(r);
-  const top = r
-    ? `<span class="art"><img src="${r.image}" alt="${esc(t('card.art', {name: text.name}))}" loading="lazy" width="300" height="300"></span>`
-    : `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>`;
-  const rule = r ? `<span class="power" lang="${text.lang}">${esc(text.power)}</span><span class="rule" lang="${text.lang}">${esc(text.rule)}</span>` : '';
-  // The original name helps find the physical English card.
-  const original = r && text.name !== r.name ? `<span class="orig" lang="en">${esc(r.name)}</span>` : '';
-  return `${top}<span class="body"><span class="nm">${racerName(i)}</span>${original}${tag}${rule}</span>`;
+  const {id} = state.racers[i];
+  if (id) return racerFace(BY_ID.get(id), tag);
+  return `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>` +
+    `<span class="body"><span class="nm">${racerName(i)}</span>${tag}</span>`;
 }
 
-// Kept outside the card: a <details> cannot be nested in a button.
 function cardNotes(i) {
   const {id} = state.racers[i];
-  const list = id ? interactionsFor(id, state.racers) : [];
-  if (!list.length) return '';
-  const items = list.map(x => {
-    const names = x.racers.filter(r => r !== id).map(r => racerText(BY_ID.get(r)).name).join(', ');
-    return `<li><b>${esc(x.general ? t('card.general') : t('card.with', {names}))}</b> ${esc(interactionText(x))}</li>`;
-  });
-  return `<details class="notes" data-notes="${i}"><summary>${t('card.notes', {n: list.length})}</summary><ul>${items.join('')}</ul></details>`;
+  return id ? racerNotes(id, interactionsFor(id, state.racers), `data-notes="${i}"`) : '';
 }
 
 // ---------- Main render ----------
@@ -87,7 +75,7 @@ function render() {
   const visible = PHASES.find(p => !$(`p-${p}`).hidden);
   const phaseChanged = visible !== state.phase;
   const focused = controlSelector(document.activeElement);
-  const openNotes = [...document.querySelectorAll('.notes[open]')].map(n => n.dataset.notes);
+  const openNotes = [...document.querySelectorAll('.phase .notes[open]')].map(n => n.dataset.notes);
 
   for (const p of PHASES) {
     $(`p-${p}`).hidden = state.phase !== p;
@@ -120,10 +108,20 @@ function drawSetup() {
   const c = state.setup;
   $('players-count').value = c.count;
   $('custom').value = c.custom;
-  for (const set of OPTIONAL_SETS) $(`set-${set}`).checked = Boolean(c.sets[set]);
+  drawSets();
   drawNames();
   updateSetup();
   $('races').value = c.races;
+}
+
+function drawSets() {
+  $('sets').innerHTML = SETS.map(({id, optional, official}) => {
+    const count = RACERS.filter(r => r.set === id).length;
+    const checked = !optional || state.setup.sets[id];
+    return `<label class="check"><input type="checkbox" id="set-${id}"${attr('checked', checked)}${attr('disabled', !optional)}>` +
+      `<span><b>${t(`set.${id}`)}</b> · ${t('browse.count', {n: count})}${official ? '' : ` <span class="badge">${t('set.unofficial')}</span>`}` +
+      `<br><span class="hint">${t(`set.${id}.hint`)}</span></span></label>`;
+  }).join('');
 }
 
 function drawNames() {
@@ -191,7 +189,7 @@ function bindSetup() {
   });
   on('custom', 'input', el => { state.setup.custom = el.value; });
   on('double', 'change', el => { state.setup.double = el.checked; state.setup.doubleAuto = false; });
-  for (const set of OPTIONAL_SETS) on(`set-${set}`, 'change', el => { state.setup.sets[set] = el.checked; });
+  on('sets', 'change', el => { state.setup.sets[el.id.slice('set-'.length)] = el.checked; });
   $('start').addEventListener('click', () => { beginDraft(state); render(); });
 }
 
@@ -384,6 +382,7 @@ export function start() {
   bindPhase('p-game', onGameClick);
   $('p-game').addEventListener('change', onScoreChange);
   bindReset();
+  bindBrowser($('racers-open'));
   $('notice-close').addEventListener('click', () => showNotice(null));
   showNotice(notice);
   render();

@@ -1,12 +1,13 @@
 // ---------- Pure logic (no DOM) ----------
 import {INTERACTIONS} from '../data/interactions.js';
 import {RACERS} from '../data/racers.js';
+import {SETS} from '../data/sets.js';
 
 export const STATE_VERSION = 3;
 export const MAX_PLAYERS = 500;
 export const PHASES = ['setup', 'draft', 'game'];
-// The base game is always in play; the rest is optional.
-export const OPTIONAL_SETS = ['second-wind', 'extra-mile'];
+export const OPTIONAL_SETS = SETS.filter(set => set.optional).map(set => set.id);
+const REQUIRED_SETS = SETS.filter(set => !set.optional).map(set => set.id);
 
 const RACER_IDS = new Set(RACERS.map(r => r.id));
 
@@ -15,7 +16,7 @@ export function defaultState() {
     version: STATE_VERSION,
     phase: 'setup',
     setup: {
-      count: 4, names: [], sets: {'second-wind': false, 'extra-mile': false}, custom: '',
+      count: 4, names: [], sets: Object.fromEntries(OPTIONAL_SETS.map(id => [id, false])), custom: '',
       double: false, doubleAuto: true, races: 4, racesAuto: true,
     },
     racers: [], players: [], perRace: 1, races: 4,
@@ -75,7 +76,7 @@ export function parseRoster(text) {
 // Racers in play: {id} if it comes from a set, {name} if it was added by hand.
 export function racerPool(setup) {
   return [
-    ...RACERS.filter(r => r.set === 'base' || setup.sets[r.set]).map(r => ({id: r.id})),
+    ...RACERS.filter(r => REQUIRED_SETS.includes(r.set) || setup.sets[r.set]).map(r => ({id: r.id})),
     ...parseRoster(setup.custom).map(name => ({name})),
   ];
 }

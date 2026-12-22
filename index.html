@@ -67,9 +67,7 @@
     <div class="panel stack">
       <div class="field" role="group" aria-labelledby="sets-legend">
         <span class="legend" id="sets-legend"><span data-i18n="setup.sets">Corredores en juego</span> <span class="muted" id="roster-count">(36)</span></span>
-        <label class="check"><input type="checkbox" checked disabled><span><span data-i18n="setup.base"><b>Juego base</b> · 36 corredores</span><br><span class="hint" data-i18n="setup.baseHint">Siempre incluido.</span></span></label>
-        <label class="check"><input type="checkbox" id="set-second-wind"><span><span data-i18n="setup.secondWind"><b>Second Wind</b> · 36 corredores</span><br><span class="hint" data-i18n="setup.secondWindHint">Expansión oficial.</span></span></label>
-        <label class="check"><input type="checkbox" id="set-extra-mile"><span><span data-i18n="setup.extraMile"><b>Extra Mile</b> · 32 corredores</span> <span class="badge" data-i18n="setup.unofficial">no oficial</span><br><span class="hint" data-i18n="setup.extraMileHint">Expansión hecha por fans. Sus cartas están solo en inglés.</span></span></label>
+        <div class="field" id="sets"></div>
       </div>
       <div class="field">
         <label for="custom" data-i18n="setup.custom">Corredores propios</label>
@@ -86,7 +84,10 @@
 
 <section class="phase" id="p-game" hidden></section>
 
+<button class="btn go" id="racers-open" aria-haspopup="dialog" data-i18n="browse.open">Ver corredores</button>
 </main>
+
+<dialog class="racers" id="racers" aria-labelledby="racers-title"></dialog>
 
 <footer class="foot">
   <div class="foot-in">

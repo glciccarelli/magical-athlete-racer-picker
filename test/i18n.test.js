@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {readFileSync} from 'node:fs';
 import {INTERACTIONS} from '../data/interactions.js';
 import {RACERS} from '../data/racers.js';
+import {SETS} from '../data/sets.js';
 import {LANGS, interactionText, pickLang, racerText, setLang, t} from '../js/i18n.js';
 
 const official = RACERS.filter(r => r.set !== 'extra-mile');
@@ -33,6 +34,10 @@ for (const [code, lang] of translations) {
   });
 }
 
+test('every set has a name and a hint', () => {
+  for (const {id} of SETS) assert.ok(LANGS.en.ui[`set.${id}`] && LANGS.en.ui[`set.${id}.hint`], id);
+});
+
 test('every data-i18n key in the HTML exists', () => {
   const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
   const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]);
@@ -40,9 +45,9 @@ test('every data-i18n key in the HTML exists', () => {
   for (const key of keys) assert.ok(key in LANGS.en.ui, key);
 });
 
-test('every key used in ui.js exists', () => {
-  const js = readFileSync(new URL('../js/ui.js', import.meta.url), 'utf8');
-  for (const [, key] of js.matchAll(/'((?:setup|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
+test('every key used in the interface exists', () => {
+  const js = ['ui', 'cards', 'browser'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  for (const [, key] of js.matchAll(/'((?:setup|set|browse|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
 test('pickLang: saved choice, otherwise Spanish', () => {
