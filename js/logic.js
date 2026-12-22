@@ -152,10 +152,16 @@ export function pick(s, tableIdx) {
   if (d.pos < d.seq.length) return;
   if (s.players[0].hand.length >= targetHand(s)) {
     s.phase = 'game';
-    s.game = {race: 1, shown: {}, showAll: false, used: {}};
+    s.game = {race: 1, shown: {}, showAll: true, used: {}};
   } else {
     nextRound(s);
   }
+}
+
+// `showAll` is how cards are shown by default; `shown` holds the ones flipped the other way.
+// A racer that has already run is always visible.
+export function isCardVisible(game, id) {
+  return Boolean(game.used[id]) || game.showAll !== Boolean(game.shown[id]);
 }
 
 export function undoPick(s) {

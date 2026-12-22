@@ -5,19 +5,19 @@ import en from '../data/i18n/en.js';
 import es from '../data/i18n/es.js';
 
 export const LANGS = {en, es};
-const FALLBACK = 'en';
-let current = FALLBACK;
+const DEFAULT = 'es';
+const FALLBACK = 'en'; // the language the source data is written in
+let current = DEFAULT;
 
 export const getLang = () => current;
 
 export function setLang(lang) {
-  current = Object.hasOwn(LANGS, lang) ? lang : FALLBACK;
+  current = Object.hasOwn(LANGS, lang) ? lang : DEFAULT;
 }
 
-// The user's own choice first, then the browser language, then English.
-export function pickLang(saved, preferred = []) {
-  const codes = [saved, ...preferred].filter(Boolean).map(code => code.toLowerCase().split('-')[0]);
-  return codes.find(code => Object.hasOwn(LANGS, code)) ?? FALLBACK;
+// The user's own choice, or Spanish. The browser language is ignored on purpose.
+export function pickLang(saved) {
+  return Object.hasOwn(LANGS, saved ?? '') ? saved : DEFAULT;
 }
 
 export function t(key, params = {}) {

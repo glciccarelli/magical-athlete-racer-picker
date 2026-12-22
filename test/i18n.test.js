@@ -45,11 +45,17 @@ test('every key used in ui.js exists', () => {
   for (const [, key] of js.matchAll(/'((?:setup|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
-test('pickLang: saved choice, then browser, then English', () => {
-  assert.equal(pickLang('en', ['es-AR']), 'en');
-  assert.equal(pickLang(null, ['pt-BR', 'es-AR', 'en']), 'es');
-  assert.equal(pickLang(null, ['fr']), 'en');
-  assert.equal(pickLang('xx', []), 'en');
+test('pickLang: saved choice, otherwise Spanish', () => {
+  assert.equal(pickLang('en'), 'en');
+  assert.equal(pickLang(null), 'es');
+  assert.equal(pickLang('xx'), 'es');
+});
+
+test('static HTML is written in the default language', () => {
+  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  for (const [, , key, text] of html.matchAll(/<(\w+)[^>]* data-i18n="([^"]+)">([\s\S]*?)<\/\1>/g)) {
+    assert.equal(text, LANGS.es.ui[key], key);
+  }
 });
 
 test('texts follow the language, Extra Mile always in English', () => {
