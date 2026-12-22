@@ -2,9 +2,9 @@
 import {INTERACTIONS} from '../data/interactions.js';
 import {RACERS} from '../data/racers.js';
 
-export const STATE_VERSION = 2;
+export const STATE_VERSION = 3;
 export const MAX_PLAYERS = 500;
-export const PHASES = ['setup', 'order', 'draft', 'game'];
+export const PHASES = ['setup', 'draft', 'game'];
 // The base game is always in play; the rest is optional.
 export const OPTIONAL_SETS = ['second-wind', 'extra-mile'];
 
@@ -16,9 +16,9 @@ export function defaultState() {
     phase: 'setup',
     setup: {
       count: 4, names: [], sets: {'second-wind': false, 'extra-mile': false}, custom: '',
-      double: false, doubleAuto: true, races: 4, racesAuto: true, mode: 'seat',
+      double: false, doubleAuto: true, races: 4, racesAuto: true,
     },
-    racers: [], players: [], order: [], perRace: 1, races: 4,
+    racers: [], players: [], perRace: 1, races: 4,
     draft: null, history: [], game: null,
   };
 }
@@ -31,20 +31,24 @@ export function isValidState(s) {
   if (!isObject(s) || s.version !== STATE_VERSION || !PHASES.includes(s.phase)) return false;
   const c = s.setup;
   if (!isObject(c) || !isInt(c.count, 1, MAX_PLAYERS) || !Array.isArray(c.names) || !isObject(c.sets) ||
-      typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity) || !['seat', 'random'].includes(c.mode)) return false;
+      typeof c.custom !== 'string' || !isInt(c.races, 1, Infinity)) return false;
   if (s.phase === 'setup') return true;
 
-  const {racers, players, order, draft, game} = s;
-  if (![racers, players, order, s.history].every(Array.isArray)) return false;
+  const {racers, players, draft, game} = s;
+  if (![racers, players, s.history].every(Array.isArray)) return false;
   const isRacer = i => isInt(i, 0, racers.length - 1);
   const isPlayer = i => isInt(i, 0, players.length - 1);
   if (!racers.every(r => isObject(r) && (r.id ? RACER_IDS.has(r.id) : typeof r.name === 'string')) ||
       players.length < 2 || !players.every(p => isObject(p) && Array.isArray(p.hand) && p.hand.every(isRacer)) ||
-      !order.length || !order.every(isPlayer) || !isInt(s.races, 1, Infinity) || !isInt(s.perRace, 1, 2)) return false;
+      !isInt(s.races, 1, Infinity) || !isInt(s.perRace, 1, 2)) return false;
   if (s.phase === 'draft') {
-    return isObject(draft) && [draft.deck, draft.table, draft.seq].every(Array.isArray) && draft.deck.every(isRacer) &&
+    if (!isObject(draft)) return false;
+    const turnOk = draft.starter === null
+      ? draft.pos === 0 && draft.seq?.length === 0
+      : isPlayer(draft.starter) && isInt(draft.pos, 0, draft.seq?.length - 1);
+    return turnOk && [draft.deck, draft.table, draft.seq].every(Array.isArray) && draft.deck.every(isRacer) &&
       draft.table.every(card => isObject(card) && isRacer(card.id) && (card.by === null || isPlayer(card.by))) &&
-      draft.seq.every(isPlayer) && isInt(draft.pos, 0, draft.seq.length - 1);
+      draft.seq.every(isPlayer) && isInt(draft.round, 1, Infinity);
   }
   if (s.phase === 'game') {
     return isObject(game) && isObject(game.shown) && isObject(game.used) && isInt(game.race, 1, s.races);
@@ -52,8 +56,8 @@ export function isValidState(s) {
   return true;
 }
 
-// Only the players are carried over from a v1 game.
-export function migrateV1(old) {
+// Only the players are carried over from a game saved by an older version.
+export function migrateOld(old) {
   const s = defaultState();
   const c = old?.setup ?? {};
   if (isInt(c.count, 2, MAX_PLAYERS)) s.setup.count = c.count;
@@ -100,54 +104,40 @@ export function shuffle(list) {
   return a;
 }
 
-// ---------- Order ----------
-export function beginOrder(s) {
+// ---------- Draft ----------
+// Players are stored in seating order, which is chosen once. Every round draws a new starter.
+export function beginDraft(s) {
   const c = s.setup;
   s.racers = racerPool(c);
   s.perRace = c.double ? 2 : 1;
   s.races = c.races;
   s.players = Array.from({length: c.count}, (_, i) => ({name: (c.names[i] || '').trim(), hand: [], score: 0}));
-  const all = s.players.map((_, i) => i);
-  s.order = c.mode === 'random' ? shuffle(all) : [all[Math.floor(Math.random() * all.length)]];
-  s.draft = null;
+  s.draft = {deck: shuffle(s.racers.map((_, i) => i)), round: 0};
   s.history = [];
   s.game = null;
-  s.phase = 'order';
-}
-
-export function orderRemaining(s) {
-  return s.players.map((_, i) => i).filter(i => !s.order.includes(i));
-}
-
-export function orderAdd(s, i) {
-  if (s.order.includes(i)) return;
-  s.order.push(i);
-  const rest = orderRemaining(s);
-  if (rest.length === 1) s.order.push(rest[0]);
-}
-
-export function orderUndo(s) {
-  if (s.order.length <= 1) return;
-  if (s.order.length === s.players.length) s.order.pop(); // the last one was added automatically
-  if (s.order.length > 1) s.order.pop();
-}
-
-// ---------- Draft ----------
-export function beginDraft(s) {
-  s.draft = {deck: shuffle(s.racers.map((_, i) => i)), table: [], seq: [], pos: 0, round: 0};
-  s.history = [];
   s.phase = 'draft';
-  dealRound(s);
+  nextRound(s);
 }
 
-function dealRound(s) {
+// Leaves the round waiting for its draw: no starter and no racers on the table yet.
+function nextRound(s) {
+  Object.assign(s.draft, {table: [], seq: [], pos: 0, starter: null});
+  s.draft.round++;
+}
+
+// Seats from the starter onwards, wrapping around the table.
+export function seatsFrom(starter, count) {
+  return Array.from({length: count}, (_, i) => (starter + i) % count);
+}
+
+export function drawStarter(s, starter = Math.floor(Math.random() * s.players.length)) {
   const d = s.draft;
+  if (d.starter !== null) return;
+  const seats = seatsFrom(starter, s.players.length);
   const each = Math.min(2, targetHand(s) - s.players[0].hand.length);
-  const open = Math.min(2 * s.players.length, d.deck.length);
-  d.table = d.deck.splice(0, open).map(id => ({id, by: null}));
-  d.seq = each === 2 ? [...s.order, ...s.order.slice().reverse()] : s.order.slice();
-  d.pos = 0;
-  d.round++;
+  d.starter = starter;
+  d.table = d.deck.splice(0, 2 * seats.length).map(id => ({id, by: null}));
+  d.seq = each === 2 ? [...seats, ...seats.slice().reverse()] : seats;
 }
 
 export function pick(s, tableIdx) {
@@ -164,7 +154,7 @@ export function pick(s, tableIdx) {
     s.phase = 'game';
     s.game = {race: 1, shown: {}, showAll: false, used: {}};
   } else {
-    dealRound(s);
+    nextRound(s);
   }
 }
 

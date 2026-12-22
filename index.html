@@ -21,9 +21,8 @@
       <label class="lang"><span data-i18n="page.language">Language</span> <select id="lang"></select></label>
       <ol class="steps" id="steps">
         <li data-step="setup" class="on" data-i18n="step.setup">1 Table</li>
-        <li data-step="order" data-i18n="step.order">2 Order</li>
-        <li data-step="draft" data-i18n="step.draft">3 Draft</li>
-        <li data-step="game" data-i18n="step.game">4 Races</li>
+        <li data-step="draft" data-i18n="step.draft">2 Draft</li>
+        <li data-step="game" data-i18n="step.game">3 Races</li>
       </ol>
       <span id="reset-box" class="row" hidden>
         <button class="btn sm" id="reset" data-i18n="reset.ask">New game</button>
@@ -52,8 +51,9 @@
         <p class="hint" data-i18n="setup.playersHint">No fixed limit: it depends on how many racers you have.</p>
       </div>
       <div class="field">
-        <span class="legend" data-i18n="setup.names">Names</span>
-        <div class="names" id="names"></div>
+        <span class="legend" id="names-legend" data-i18n="setup.names">Names, in seating order</span>
+        <ol class="names" id="names" aria-labelledby="names-legend"></ol>
+        <p class="hint" data-i18n="setup.namesHint">Going around the table. Use the arrows to move someone.</p>
       </div>
       <div class="check">
         <input type="checkbox" id="double">
@@ -62,11 +62,6 @@
       <div class="field">
         <label for="races" data-i18n="setup.races">Races</label>
         <div class="row"><input type="number" id="races" min="1" step="1" value="4" inputmode="numeric"><span class="muted" id="races-max"></span></div>
-      </div>
-      <div class="field">
-        <span class="legend" data-i18n="setup.orderMode">Draft order</span>
-        <label class="check"><input type="radio" name="order-mode" id="mode-seat" value="seat" checked><span data-i18n="setup.modeSeat">The page draws who goes first and you mark who sits next at the table</span></label>
-        <label class="check"><input type="radio" name="order-mode" id="mode-random" value="random"><span data-i18n="setup.modeRandom">The page draws the whole order</span></label>
       </div>
     </div>
     <div class="panel stack">
@@ -84,10 +79,8 @@
     </div>
   </div>
   <p class="sum" id="setup-sum"></p>
-  <div><button class="btn go" id="start">Draw who goes first</button></div>
+  <div><button class="btn go" id="start" data-i18n="setup.start">Start the draft</button></div>
 </section>
-
-<section class="phase" id="p-order" hidden></section>
 
 <section class="phase" id="p-draft" hidden></section>
 
