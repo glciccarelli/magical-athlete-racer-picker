@@ -9,6 +9,10 @@
 <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
 <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/themes.css">
+<meta name="theme-color" content="#FFC72C">
+<!-- Runs before the first paint so a saved theme does not flash the default colours -->
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('magical-athlete-theme')||'table'}catch{}</script>
 </head>
 <body>
 <header class="top" id="top">
@@ -24,6 +28,7 @@
         <li data-step="draft" data-i18n="step.draft">2 Reparto</li>
         <li data-step="game" data-i18n="step.game">3 Carreras</li>
       </ol>
+      <button class="btn sm theme" id="theme"><span></span></button>
       <button class="btn sm racers-open" id="racers-open" aria-haspopup="dialog" data-i18n="browse.open">Ver corredores</button>
       <span id="reset-box" class="row" hidden>
         <button class="btn sm" id="reset" data-i18n="reset.ask">Nueva partida</button>

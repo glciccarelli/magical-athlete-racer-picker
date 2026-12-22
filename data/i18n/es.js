@@ -46,6 +46,13 @@ export default {
     'set.extra-mile.hint': 'Expansión hecha por fans. Sus cartas están solo en inglés.',
     'set.unofficial': 'no oficial',
 
+    'theme.change': 'Cambiar de tema (ahora: {name})',
+    'theme.table': 'Clásico',
+    'theme.baba-yaga': 'Baba Yaga',
+    'theme.egg': 'Huevo',
+    'theme.genius': 'Genio',
+    'theme.gloth': 'Gloth',
+
     'browse.open': 'Ver corredores',
     'browse.title': 'Corredores',
     'browse.close': 'Cerrar',

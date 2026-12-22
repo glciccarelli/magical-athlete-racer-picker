@@ -8,7 +8,8 @@ import {
   MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
   maxRaces, pick, racerPool, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
-import {loadLang, loadState, saveLang, saveState} from './storage.js';
+import {loadLang, loadState, loadTheme, saveLang, saveState, saveTheme} from './storage.js';
+import {nextTheme, pickTheme} from './themes.js';
 
 const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B', '#9B7BF2', '#B5DD4A'];
 
@@ -338,6 +339,7 @@ function applyLang(lang) {
   // These texts come from the project's own dictionaries, so they may contain <b> or <i>.
   for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
   $('lang').value = lang;
+  labelThemeButton();
   showNotice(noticeKey);
 }
 
@@ -351,6 +353,31 @@ function bindLang() {
   });
 }
 
+// ---------- Theme ----------
+let theme;
+
+function labelThemeButton() {
+  const label = t('theme.change', {name: t(`theme.${theme}`)});
+  $('theme').setAttribute('aria-label', label);
+  $('theme').title = label;
+}
+
+function applyTheme(id) {
+  theme = id;
+  document.documentElement.dataset.theme = id;
+  // Browsers on phones paint their own bar with this colour.
+  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--head').trim();
+}
+
+function bindTheme() {
+  applyTheme(pickTheme(loadTheme()));
+  $('theme').addEventListener('click', () => {
+    applyTheme(nextTheme(theme));
+    labelThemeButton();
+    saveTheme(theme);
+  });
+}
+
 // ---------- Startup ----------
 function bindPhase(id, onClick) {
   $(id).addEventListener('click', e => {
@@ -359,12 +386,14 @@ function bindPhase(id, onClick) {
   });
 }
 
-// The header stays in view while scrolling. On small screens only its last row does, so
-// CSS needs to know how much of the header can slide out and how tall the rest is.
+// The header stays in view while scrolling. When its buttons wrap below the title only
+// their row does, so CSS needs to know how much of the header can slide out and how tall the rest is.
 function trackHeader() {
   const top = $('top');
+  const title = top.querySelector('h1');
   const update = () => {
-    const hidden = Math.max(0, $('racers-open').offsetTop - 8);
+    const buttons = $('racers-open').offsetTop;
+    const hidden = buttons >= title.offsetTop + title.offsetHeight ? buttons - 8 : 0;
     document.documentElement.style.setProperty('--top-hidden', `${hidden}px`);
     document.documentElement.style.setProperty('--top-stuck', `${top.offsetHeight - hidden}px`);
   };
@@ -389,6 +418,7 @@ function bindReset() {
 export function start() {
   const {state: saved, notice} = loadState();
   state = saved || defaultState();
+  bindTheme();
   bindLang();
   bindSetup();
   bindPhase('p-draft', onDraftClick);

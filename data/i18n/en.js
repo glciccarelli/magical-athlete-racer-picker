@@ -44,6 +44,13 @@ export default {
     'set.extra-mile.hint': 'Fan-made expansion.',
     'set.unofficial': 'unofficial',
 
+    'theme.change': 'Change theme (now: {name})',
+    'theme.table': 'Classic',
+    'theme.baba-yaga': 'Baba Yaga',
+    'theme.egg': 'Egg',
+    'theme.genius': 'Genius',
+    'theme.gloth': 'Gloth',
+
     'browse.open': 'Browse racers',
     'browse.title': 'Racers',
     'browse.close': 'Close',

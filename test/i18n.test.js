@@ -47,7 +47,7 @@ test('every data-i18n key in the HTML exists', () => {
 
 test('every key used in the interface exists', () => {
   const js = ['ui', 'cards', 'browser'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
-  for (const [, key] of js.matchAll(/'((?:setup|set|browse|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
+  for (const [, key] of js.matchAll(/'((?:setup|set|theme|browse|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
 test('pickLang: saved choice, otherwise Spanish', () => {
