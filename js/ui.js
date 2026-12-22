@@ -1,210 +1,362 @@
 // ---------- Interfaz ----------
 import {RACERS} from '../data/racers.js';
-import {OPTIONAL_SETS,defaultState,racerPool,interactionsFor,maxRaces,targetHand,beginOrder,orderRemaining,orderAdd,orderUndo,beginDraft,pick,undoPick} from './logic.js';
-import {saveState,loadState} from './storage.js';
+import {t} from './i18n.js';
+import {
+  MAX_PLAYERS, OPTIONAL_SETS, PHASES, beginDraft, beginOrder, defaultState, interactionsFor, maxRaces,
+  orderAdd, orderRemaining, orderUndo, pick, racerPool, targetHand, undoPick,
+} from './logic.js';
+import {loadState, saveState} from './storage.js';
 
-var state;
-var BY_ID=new Map(RACERS.map(function(r){return [r.id,r]}));
-function racerName(i){var r=state.racers[i];return r.id?BY_ID.get(r.id).name:r.name}
-var PAWNS=['#E23A2E','#FFC72C','#3CCB8F','#FF8FC2','#4FA3F7','#FF8A2B','#9B7BF2','#B5DD4A'];
-var $=function(id){return document.getElementById(id)};
-function esc(t){return String(t).replace(/[&<>"']/g,function(c){return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]})}
-function save(){saveState(state)}
-function pcolor(i){return PAWNS[i%PAWNS.length]}
-function pawn(i,big){return '<svg class="pawn'+(big?' big':'')+'" viewBox="0 0 20 26" aria-hidden="true" fill="'+pcolor(i)+'"><path d="M3 25c0-7 3-11 7-11s7 4 7 11z"/><circle cx="10" cy="7.5" r="5.5"/></svg>'}
-function rawName(i){return state.players[i].name||'Jugador '+(i+1)}
-function pname(i){return esc(rawName(i))}
-function ptag(i){return pawn(i)+' '+pname(i)}
-function cardFace(i,extra){
-  var r=BY_ID.get(state.racers[i].id);
-  var top=r?'<span class="art"><img src="'+r.image+'" alt="Ilustración de '+esc(r.name)+'" loading="lazy" width="300" height="300"></span>'
-    :'<span class="band" style="background-color:hsl('+((i*47+12)%360)+' 88% 64%)"><span class="num">'+(i+1)+'</span></span>';
-  return top+'<span class="body"><span class="nm">'+esc(racerName(i))+'</span>'+(extra||'')+
-    (r?'<span class="power">'+esc(r.power)+'</span><span class="rule">'+esc(r.rule)+'</span>':'')+'</span>';
+const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B', '#9B7BF2', '#B5DD4A'];
+const BY_ID = new Map(RACERS.map(r => [r.id, r]));
+
+let state;
+let noticeKey = null;
+
+// ---------- Ayudas ----------
+const $ = id => document.getElementById(id);
+const ESCAPES = {'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'};
+const esc = text => String(text).replace(/[&<>"']/g, c => ESCAPES[c]);
+const attr = (name, on) => (on ? ` ${name}` : '');
+
+const playerColor = i => PAWNS[i % PAWNS.length];
+const playerName = i => esc(state.players[i].name || t('setup.playerName', {n: i + 1}));
+const playerTag = i => `${pawn(i)} ${playerName(i)}`;
+
+function pawn(i, big = false) {
+  return `<svg class="pawn${big ? ' big' : ''}" viewBox="0 0 20 26" aria-hidden="true" fill="${playerColor(i)}">` +
+    '<path d="M3 25c0-7 3-11 7-11s7 4 7 11z"/><circle cx="10" cy="7.5" r="5.5"/></svg>';
 }
+
+function button(id, label, {cls = '', disabled = false} = {}) {
+  return `<button class="btn ${cls}" id="${id}"${attr('disabled', disabled)}>${label}</button>`;
+}
+
+function showNotice(key) {
+  noticeKey = key;
+  $('notice').hidden = !key;
+  $('notice-text').textContent = key ? t(key) : '';
+}
+
+function save() {
+  const saved = saveState(state);
+  if (!saved && noticeKey !== 'notice.saveFailed') showNotice('notice.saveFailed');
+  else if (saved && noticeKey === 'notice.saveFailed') showNotice(null);
+}
+
+// ---------- Cartas ----------
+const racerName = i => {
+  const {id, name} = state.racers[i];
+  return esc(id ? BY_ID.get(id).name : name);
+};
+
+function cardFace(i, tag = '') {
+  const r = BY_ID.get(state.racers[i].id);
+  const top = r
+    ? `<span class="art"><img src="${r.image}" alt="${esc(t('card.art', {name: r.name}))}" loading="lazy" width="300" height="300"></span>`
+    : `<span class="band" style="--hue:${(i * 47 + 12) % 360}"><span class="num">${i + 1}</span></span>`;
+  const rule = r ? `<span class="power">${esc(r.power)}</span><span class="rule">${esc(r.rule)}</span>` : '';
+  return `${top}<span class="body"><span class="nm">${racerName(i)}</span>${tag}${rule}</span>`;
+}
+
 // Desplegable aparte: no puede ir adentro del botón de la carta.
-function cardNotes(i){
-  var id=state.racers[i].id,list=id?interactionsFor(id,state.racers):[];
-  if(!list.length)return '';
-  return '<details class="notes" data-notes="'+i+'"><summary>Interacciones ('+list.length+')</summary><ul>'+list.map(function(x){
-    var others=x.racers.filter(function(r){return r!==id}).map(function(r){return esc(BY_ID.get(r).name)});
-    return '<li><b>'+(x.general?'General':'Con '+others.join(', '))+'</b> '+esc(x.text)+'</li>';
-  }).join('')+'</ul></details>';
-}
-
-function render(){
-  // Al redibujar se conservan abiertas las interacciones que se estaban leyendo.
-  var openNotes=[].map.call(document.querySelectorAll('.notes[open]'),function(n){return n.dataset.notes});
-  ['setup','order','draft','game'].forEach(function(p){
-    $('p-'+p).hidden=state.phase!==p;
-    document.querySelector('[data-step="'+p+'"]').classList.toggle('on',state.phase===p);
+function cardNotes(i) {
+  const {id} = state.racers[i];
+  const list = id ? interactionsFor(id, state.racers) : [];
+  if (!list.length) return '';
+  const items = list.map(x => {
+    const names = x.racers.filter(r => r !== id).map(r => BY_ID.get(r).name).join(', ');
+    return `<li><b>${esc(x.general ? t('card.general') : t('card.with', {names}))}</b> ${esc(x.text)}</li>`;
   });
-  $('reset-box').hidden=state.phase==='setup';
-  $('reset').hidden=false;$('reset-confirm').hidden=true;
-  if(state.phase==='setup')renderSetup(true);
-  else if(state.phase==='order')renderOrder();
-  else if(state.phase==='draft')renderDraft();
-  else renderGame();
-  openNotes.forEach(function(i){var n=document.querySelector('.phase:not([hidden]) [data-notes="'+i+'"]');if(n)n.open=true});
+  return `<details class="notes" data-notes="${i}"><summary>${t('card.notes', {n: list.length})}</summary><ul>${items.join('')}</ul></details>`;
+}
+
+// ---------- Dibujo general ----------
+// Selector para reencontrar un control después de redibujar.
+function controlSelector(el) {
+  if (!el || el === document.body) return null;
+  if (el.id) return `#${el.id}`;
+  const data = Object.entries(el.dataset).map(([k, v]) => `[data-${k}="${v}"]`).join('');
+  return data || null;
+}
+
+function render() {
+  const visible = PHASES.find(p => !$(`p-${p}`).hidden);
+  const phaseChanged = visible !== state.phase;
+  const focused = controlSelector(document.activeElement);
+  const openNotes = [...document.querySelectorAll('.notes[open]')].map(n => n.dataset.notes);
+
+  for (const p of PHASES) {
+    $(`p-${p}`).hidden = state.phase !== p;
+    const step = document.querySelector(`[data-step="${p}"]`);
+    step.classList.toggle('on', state.phase === p);
+    if (state.phase === p) step.setAttribute('aria-current', 'step');
+    else step.removeAttribute('aria-current');
+  }
+  $('reset-box').hidden = state.phase === 'setup';
+  $('reset').hidden = false;
+  $('reset-confirm').hidden = true;
+  ({setup: drawSetup, order: renderOrder, draft: renderDraft, game: renderGame})[state.phase]();
+
+  const section = $(`p-${state.phase}`);
+  for (const i of openNotes) {
+    const notes = section.querySelector(`[data-notes="${i}"]`);
+    if (notes) notes.open = true;
+  }
+  // Sin esto, quien juega con teclado vuelve al principio de la página en cada toque.
+  if (focused) {
+    const target = phaseChanged ? null : document.querySelector(`${focused}:not(:disabled)`);
+    (target || section.querySelector('h2')).focus({preventScroll: true});
+  }
+  if (phaseChanged) scrollTo(0, 0);
   save();
 }
 
-// --- 1 Mesa ---
-function renderSetup(full){
-  var c=state.setup;
-  if(full){
-    $('players-count').value=c.count;$('custom').value=c.custom;
-    OPTIONAL_SETS.forEach(function(k){$('set-'+k).checked=c.sets[k]});
-    $('mode-seat').checked=c.mode==='seat';$('mode-random').checked=c.mode==='random';
-    drawNames();
-  }
-  if(c.doubleAuto)c.double=c.count<=3;
-  $('double').checked=c.double;
-  var R=racerPool(c).length,per=c.double?2:1,max=maxRaces(R,c.count,per);
-  if(c.racesAuto)c.races=Math.min(4,Math.max(1,max));
-  if(max>=1&&c.races>max)c.races=max;
-  if(c.races<1)c.races=1;
-  if(document.activeElement!==$('races')||full)$('races').value=c.races;
-  $('races').max=Math.max(1,max);
-  $('roster-count').textContent='('+R+')';
-  $('races-max').textContent=max>=1?'máximo '+max+' con '+c.count+' jugadores':'';
-  var sum=$('setup-sum'),ok=max>=1&&c.count>=2;
-  if(c.count<2)sum.textContent='Hacen falta al menos 2 jugadores.';
-  else if(!ok)sum.textContent='No alcanzan los corredores: '+c.count+' jugadores necesitan al menos '+(c.count*per)+' y hay '+R+'. Sumá una expansión, agregá corredores o bajá la cantidad de jugadores.';
-  else sum.textContent='Cada jugador termina con '+(c.races*per)+' corredores'+(per===2?' (2 por carrera)':'')+'. Se reparten '+(c.races*per*c.count)+' de '+R+'.';
-  sum.classList.toggle('bad',!ok);
-  $('start').disabled=!ok;
-  $('start').textContent=c.mode==='random'?'Sortear el orden completo':'Sortear quién arranca';
+// ---------- 1 Mesa ----------
+function drawSetup() {
+  const c = state.setup;
+  $('players-count').value = c.count;
+  $('custom').value = c.custom;
+  for (const set of OPTIONAL_SETS) $(`set-${set}`).checked = Boolean(c.sets[set]);
+  $('mode-seat').checked = c.mode === 'seat';
+  $('mode-random').checked = c.mode === 'random';
+  drawNames();
+  updateSetup();
+  $('races').value = c.races;
+}
+
+function drawNames() {
+  const {count, names} = state.setup;
+  $('names').innerHTML = Array.from({length: count}, (_, i) =>
+    `<input type="text" id="name-${i}" placeholder="${t('setup.playerName', {n: i + 1})}" aria-label="${t('setup.playerLabel', {n: i + 1})}"` +
+    ` value="${esc(names[i] || '')}" style="--pc:${playerColor(i)}">`).join('');
+}
+
+function updateSetup() {
+  const c = state.setup;
+  if (c.doubleAuto) c.double = c.count <= 3;
+  $('double').checked = c.double;
+  const total = racerPool(c).length;
+  const perRace = c.double ? 2 : 1;
+  const max = maxRaces(total, c.count, perRace);
+  if (c.racesAuto) c.races = Math.min(4, Math.max(1, max));
+  if (max >= 1 && c.races > max) c.races = max;
+  if (document.activeElement !== $('races')) $('races').value = c.races;
+  $('races').max = Math.max(1, max);
+  $('roster-count').textContent = `(${total})`;
+  $('races-max').textContent = max >= 1 ? t('setup.max', {max, count: c.count}) : '';
+
+  const ok = max >= 1 && c.count >= 2;
+  const n = c.races * perRace;
+  let summary;
+  if (c.count < 2) summary = t('setup.needPlayers');
+  else if (!ok) summary = t('setup.notEnough', {count: c.count, need: c.count * perRace, total});
+  else summary = t(perRace === 2 ? 'setup.summaryDouble' : 'setup.summary', {n, dealt: n * c.count, total});
+  $('setup-sum').textContent = summary;
+  $('setup-sum').classList.toggle('bad', !ok);
+  $('start').disabled = !ok;
+  $('start').textContent = t(c.mode === 'random' ? 'setup.startRandom' : 'setup.startSeat');
   save();
 }
-function drawNames(){
-  var c=state.setup,h='';
-  for(var i=0;i<c.count;i++)h+='<input type="text" id="name-'+i+'" placeholder="Jugador '+(i+1)+'" aria-label="Nombre del jugador '+(i+1)+'" value="'+esc(c.names[i]||'')+'" style="border-left:12px solid '+pcolor(i)+'">';
-  $('names').innerHTML=h;
-}
-$('players-count').addEventListener('input',function(e){
-  var n=parseInt(e.target.value,10);if(!(n>=1))return;
-  state.setup.count=Math.min(n,500);drawNames();renderSetup();
-});
-$('names').addEventListener('input',function(e){var i=+e.target.id.split('-')[1];state.setup.names[i]=e.target.value;save()});
-$('custom').addEventListener('input',function(e){state.setup.custom=e.target.value;renderSetup()});
-OPTIONAL_SETS.forEach(function(k){$('set-'+k).addEventListener('change',function(e){state.setup.sets[k]=e.target.checked;renderSetup()})});
-$('double').addEventListener('change',function(e){state.setup.double=e.target.checked;state.setup.doubleAuto=false;renderSetup()});
-$('races').addEventListener('input',function(e){var n=parseInt(e.target.value,10);if(!(n>=1))return;state.setup.races=n;state.setup.racesAuto=false;renderSetup()});
-$('races').addEventListener('blur',function(){$('races').value=state.setup.races});
-$('mode-seat').addEventListener('change',function(){state.setup.mode='seat';renderSetup()});
-$('mode-random').addEventListener('change',function(){state.setup.mode='random';renderSetup()});
-$('start').addEventListener('click',function(){beginOrder(state);render();scrollTo(0,0)});
 
-// --- 2 Orden ---
-function renderOrder(){
-  var s=state,rest=orderRemaining(s),full=rest.length===0,seat=s.setup.mode==='seat';
-  var last=s.order[s.order.length-1],first=s.order[0];
-  var h='<h2>Orden de elección</h2>';
-  h+='<p class="lead">Arranca <b>'+pname(first)+'</b></p>';
-  h+='<ol class="order">'+s.order.map(function(p,i){return '<li><span class="pos">'+(i+1)+'</span>'+ptag(p)+'</li>'}).join('')+'</ol>';
-  if(!full){
-    h+='<div class="panel stack"><p class="lead" style="font-size:18px">¿Quién está sentado después de '+pname(last)+'?</p><div class="row">'+
-      rest.map(function(p){return '<button class="btn" data-next="'+p+'">'+ptag(p)+'</button>'}).join('')+'</div></div>';
-  }else{
-    h+='<p class="sum">'+pname(last)+' elige 2 seguidos y la vuelta regresa hasta '+pname(first)+'. En cada ronda se abren '+Math.min(2*s.players.length,s.racers.length)+' corredores, hasta que cada jugador tenga '+targetHand(s)+'.</p>';
+function bindSetup() {
+  // Lee un entero >= 1 de un campo numérico; ignora lo que está a medio escribir.
+  const onNumber = (id, apply) => $(id).addEventListener('input', e => {
+    const n = parseInt(e.target.value, 10);
+    if (n >= 1) { apply(n); updateSetup(); }
+  });
+  const on = (id, event, apply) => $(id).addEventListener(event, e => { apply(e.target); updateSetup(); });
+
+  onNumber('players-count', n => { state.setup.count = Math.min(n, MAX_PLAYERS); drawNames(); });
+  onNumber('races', n => { state.setup.races = n; state.setup.racesAuto = false; });
+  $('races').addEventListener('blur', () => { $('races').value = state.setup.races; });
+  $('names').addEventListener('input', e => { state.setup.names[+e.target.id.split('-')[1]] = e.target.value; save(); });
+  on('custom', 'input', el => { state.setup.custom = el.value; });
+  on('double', 'change', el => { state.setup.double = el.checked; state.setup.doubleAuto = false; });
+  on('mode-seat', 'change', () => { state.setup.mode = 'seat'; });
+  on('mode-random', 'change', () => { state.setup.mode = 'random'; });
+  for (const set of OPTIONAL_SETS) on(`set-${set}`, 'change', el => { state.setup.sets[set] = el.checked; });
+  $('start').addEventListener('click', () => { beginOrder(state); render(); });
+}
+
+// ---------- 2 Orden ----------
+function renderOrder() {
+  const {order, players, racers, setup} = state;
+  const rest = orderRemaining(state);
+  const full = rest.length === 0;
+  const first = playerName(order[0]);
+  const last = playerName(order[order.length - 1]);
+  const next = full
+    ? `<p class="sum">${t('order.summary', {first, last, open: Math.min(2 * players.length, racers.length), n: targetHand(state)})}</p>`
+    : `<div class="panel stack"><p class="lead sm">${t('order.next', {name: last})}</p><div class="row">` +
+      rest.map(p => `<button class="btn" data-next="${p}">${playerTag(p)}</button>`).join('') + '</div></div>';
+  $('p-order').innerHTML =
+    `<h2 tabindex="-1">${t('order.title')}</h2>` +
+    `<p class="lead">${t('order.first', {name: `<b>${first}</b>`})}</p>` +
+    `<ol class="order">${order.map((p, i) => `<li><span class="pos">${i + 1}</span>${playerTag(p)}</li>`).join('')}</ol>` +
+    next +
+    '<div class="row">' +
+    button('to-draft', t('order.toDraft'), {cls: 'go', disabled: !full}) +
+    (setup.mode === 'seat' && order.length > 1 ? button('order-undo', t('order.undo')) : '') +
+    button('order-again', t('order.again')) +
+    button('order-back', t('order.back'), {cls: 'ghost'}) +
+    '</div>';
+}
+
+function onOrderClick(b) {
+  if (b.dataset.next !== undefined) orderAdd(state, +b.dataset.next);
+  else if (b.id === 'order-undo') orderUndo(state);
+  else if (b.id === 'order-again') beginOrder(state);
+  else if (b.id === 'order-back') state.phase = 'setup';
+  else if (b.id === 'to-draft') beginDraft(state);
+  else return false;
+  return true;
+}
+
+// ---------- 3 Reparto ----------
+function renderDraft() {
+  const {draft: d, history, order, players} = state;
+  const target = targetHand(state);
+  const current = d.seq[d.pos];
+  const seqClass = i => (i < d.pos ? 'done' : i === d.pos ? 'now' : '');
+  const table = d.table.map((card, i) => {
+    const taken = card.by !== null;
+    const tag = taken ? `<span class="tag">${playerTag(card.by)}</span>` : '';
+    return `<div class="slot"><button class="bib" data-pick="${i}"${attr('disabled', taken)}>${cardFace(card.id, tag)}</button>${cardNotes(card.id)}</div>`;
+  });
+  const hands = order.map(p => {
+    const {hand} = players[p];
+    return `<div class="hand"><b>${playerTag(p)} <span class="muted">${hand.length}/${target}</span></b>` +
+      hand.map(i => `<span class="chip">${racerName(i)}</span>`).join('') + '</div>';
+  });
+  $('p-draft').innerHTML =
+    `<div class="turn"><h2 tabindex="-1">${pawn(current, true)} ${t('draft.turn', {name: `<span>${playerName(current)}</span>`})}</h2>` +
+    `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: Math.ceil(target / 2), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
+    `<ol class="seq">${d.seq.map((p, i) => `<li class="${seqClass(i)}">${playerTag(p)}</li>`).join('')}</ol>` +
+    `<div class="bibs">${table.join('')}</div>` +
+    `<div class="row">${button('undo', t('draft.undo'), {disabled: !history.length})}<span class="onbg">${t('draft.deck', {n: d.deck.length})}</span></div>` +
+    `<div class="panel hands">${hands.join('')}</div>`;
+}
+
+function onDraftClick(b) {
+  if (b.dataset.pick !== undefined) pick(state, +b.dataset.pick);
+  else if (b.id === 'undo') undoPick(state);
+  else return false;
+  return true;
+}
+
+// ---------- 4 Carreras ----------
+function podium() {
+  const {players} = state;
+  const rank = players.map((_, i) => i).sort((a, b) => players[b].score - players[a].score);
+  return rank.map((p, n) => `<li><span class="medal">${n + 1}</span>${playerTag(p)} · ${esc(players[p].score)}</li>`).join('');
+}
+
+function gameCard(i, slot, owner) {
+  const {race, showAll, shown, used} = state.game;
+  const ran = used[i];
+  if (!showAll && !shown[i] && !ran) {
+    return `<div class="slot"><button class="bib back" data-flip="${i}" aria-pressed="false" aria-label="${t('game.hiddenLabel', {n: slot + 1, name: owner})}">` +
+      `<span class="num">?</span><span class="nm">${t('game.hidden')}</span></button></div>`;
   }
-  h+='<div class="row"><button class="btn go" id="to-draft"'+(full?'':' disabled')+'>Empezar el reparto</button>';
-  if(seat&&s.order.length>1)h+='<button class="btn" id="order-undo">Deshacer</button>';
-  h+='<button class="btn" id="order-again">Volver a sortear</button><button class="btn ghost" id="order-back">Cambiar la mesa</button></div>';
-  $('p-order').innerHTML=h;
+  const tag = ran ? `<span class="tag plain">${t('game.ran', {race: ran})}</span>` : '';
+  // Una carta que ya corrió queda siempre a la vista.
+  const flip = ran ? 'aria-disabled="true"' : 'aria-pressed="true"';
+  return `<div class="slot"><button class="bib${ran ? ' used' : ''}" data-flip="${i}" ${flip}>${cardFace(i, tag)}</button>` +
+    `<button class="btn sm" data-use="${i}">${ran ? t('game.unuse') : t('game.use', {race})}</button>${cardNotes(i)}</div>`;
 }
-$('p-order').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b)return;
-  if(b.dataset.next!==undefined)orderAdd(state,+b.dataset.next);
-  else if(b.id==='order-undo')orderUndo(state);
-  else if(b.id==='order-again')beginOrder(state);
-  else if(b.id==='order-back')state.phase='setup';
-  else if(b.id==='to-draft'){beginDraft(state);scrollTo(0,0)}
-  else return;
-  render();
-});
 
-// --- 3 Reparto ---
-function renderDraft(){
-  var s=state,d=s.draft,T=targetHand(s),rounds=Math.ceil(T/2),cur=d.seq[d.pos];
-  var h='<div class="turn"><h2>'+pawn(cur,true)+' Le toca a <span>'+pname(cur)+'</span></h2><p class="lead" style="font-size:17px">Ronda '+d.round+' de '+rounds+' · elección '+(d.pos+1)+' de '+d.seq.length+'</p></div>';
-  h+='<ol class="seq">'+d.seq.map(function(p,i){return '<li class="'+(i<d.pos?'done':i===d.pos?'now':'')+'">'+ptag(p)+'</li>'}).join('')+'</ol>';
-  h+='<div class="bibs">'+d.table.map(function(c,i){
-    var taken=c.by!==null;
-    return '<div class="slot"><button class="bib" data-pick="'+i+'"'+(taken?' disabled':'')+'>'+cardFace(c.id,taken?'<span class="tag">'+ptag(c.by)+'</span>':'')+'</button>'+cardNotes(c.id)+'</div>';
-  }).join('')+'</div>';
-  h+='<div class="row"><button class="btn" id="undo"'+(s.history.length?'':' disabled')+'>Deshacer la última elección</button><span class="onbg">Quedan '+d.deck.length+' en el mazo</span></div>';
-  h+='<div class="panel hands">'+s.order.map(function(p){
-    var pl=s.players[p];
-    return '<div class="hand"><b>'+ptag(p)+' <span class="muted">'+pl.hand.length+'/'+T+'</span></b>'+pl.hand.map(function(id){return '<span class="chip">'+esc(racerName(id))+'</span>'}).join('')+'</div>';
-  }).join('')+'</div>';
-  $('p-draft').innerHTML=h;
+function renderGame() {
+  const {game, order, players, races} = state;
+  const panels = order.map(p => {
+    const name = playerName(p);
+    const {hand, score} = players[p];
+    return `<div class="panel player" style="--pc:${playerColor(p)}"><div class="player-head"><h3>${pawn(p, true)}${name}</h3><div class="score">` +
+      `<button class="btn sm" data-score="${p}" data-d="-1" aria-label="${t('game.minus', {name})}">−1</button>` +
+      `<input type="number" id="score-${p}" value="${esc(score)}" aria-label="${t('game.points', {name})}">` +
+      `<button class="btn sm go" data-score="${p}" data-d="1" aria-label="${t('game.plus', {name})}">+1</button></div></div>` +
+      `<div class="bibs">${hand.map((i, slot) => gameCard(i, slot, name)).join('')}</div></div>`;
+  });
+  $('p-game').innerHTML =
+    `<div class="racebar"><h2 tabindex="-1">${t('game.title', {race: `<span>${game.race}</span>`, races})}</h2><div class="row">` +
+    button('race-prev', t('game.prev'), {cls: 'sm', disabled: game.race <= 1}) +
+    button('race-next', t('game.next'), {cls: 'sm', disabled: game.race >= races}) +
+    button('show-all', t(game.showAll ? 'game.hideAll' : 'game.showAll'), {cls: 'sm go'}) +
+    button('back-draft', t('game.back'), {cls: 'sm ghost'}) +
+    `</div></div><ol class="podium" id="podium">${podium()}</ol>${panels.join('')}`;
 }
-$('p-draft').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b||b.disabled)return;
-  if(b.dataset.pick!==undefined){pick(state,+b.dataset.pick);if(state.phase==='game')scrollTo(0,0)}
-  else if(b.id==='undo')undoPick(state);
-  else return;
-  render();
-});
 
-// --- 4 Carreras ---
-function renderGame(){
-  var s=state,g=s.game;
-  var h='<div class="racebar"><h2>Carrera <span>'+g.race+'</span> de '+s.races+'</h2><div class="row">'+
-    '<button class="btn sm" id="race-prev"'+(g.race<=1?' disabled':'')+'>Anterior</button>'+
-    '<button class="btn sm" id="race-next"'+(g.race>=s.races?' disabled':'')+'>Siguiente carrera</button>'+
-    '<button class="btn sm go" id="show-all">'+(g.showAll?'Ocultar todos':'Mostrar todos')+'</button>'+
-    '<button class="btn sm ghost" id="back-draft">Volver al reparto</button></div></div>';
-  var rank=s.players.map(function(p,i){return i}).sort(function(a,b){return s.players[b].score-s.players[a].score});
-  h+='<ol class="podium">'+rank.map(function(i,n){return '<li><span class="medal">'+(n+1)+'</span>'+ptag(i)+' · '+esc(s.players[i].score)+'</li>'}).join('')+'</ol>';
-  h+=s.order.map(function(p){
-    var pl=s.players[p];
-    var cards=pl.hand.map(function(id){
-      var used=g.used[id],open=g.showAll||g.shown[id]||used;
-      if(!open)return '<div class="slot"><button class="bib back" data-flip="'+id+'" aria-label="Ver corredor oculto de '+pname(p)+'"><span class="num">?</span><span class="nm">Tocar para ver</span></button></div>';
-      return '<div class="slot"><button class="bib'+(used?' used':'')+'" data-flip="'+id+'">'+cardFace(id,used?'<span class="tag" style="padding-left:9px">Corrió · carrera '+used+'</span>':'')+'</button>'+
-        '<button class="btn sm" data-use="'+id+'">'+(used?'Desmarcar':'Corre en carrera '+g.race)+'</button>'+cardNotes(id)+'</div>';
-    }).join('');
-    return '<div class="panel player" style="--pc:'+pcolor(p)+'"><div class="player-head"><h3>'+pawn(p,true)+pname(p)+'</h3><div class="score">'+
-      '<button class="btn sm" data-score="'+p+'" data-d="-1" aria-label="Restar 1 punto a '+pname(p)+'">−1</button>'+
-      '<input type="number" id="score-'+p+'" value="'+esc(pl.score)+'" aria-label="Puntos de '+pname(p)+'">'+
-      '<button class="btn sm go" data-score="'+p+'" data-d="1" aria-label="Sumar 1 punto a '+pname(p)+'">+1</button></div></div>'+
-      '<div class="bibs">'+cards+'</div></div>';
-  }).join('');
-  $('p-game').innerHTML=h;
+function onGameClick(b) {
+  const g = state.game;
+  const {flip, use, score, d} = b.dataset;
+  if (flip !== undefined) {
+    if (g.used[flip]) return false;
+    g.shown[flip] = !g.shown[flip];
+    if (g.showAll) { g.showAll = false; g.shown = {}; }
+  } else if (use !== undefined) {
+    if (g.used[use]) delete g.used[use];
+    else g.used[use] = g.race;
+  } else if (score !== undefined) {
+    state.players[+score].score = (Number(state.players[+score].score) || 0) + Number(d);
+  } else if (b.id === 'race-prev') {
+    g.race--;
+  } else if (b.id === 'race-next') {
+    g.race++;
+    g.shown = {};
+    g.showAll = false;
+  } else if (b.id === 'show-all') {
+    g.showAll = !g.showAll;
+    if (!g.showAll) g.shown = {};
+  } else if (b.id === 'back-draft') {
+    undoPick(state);
+  } else {
+    return false;
+  }
+  return true;
 }
-$('p-game').addEventListener('click',function(e){
-  var b=e.target.closest('button');if(!b||b.disabled)return;
-  var g=state.game,d=b.dataset;
-  if(d.flip!==undefined){if(g.used[d.flip])return;g.shown[d.flip]=!g.shown[d.flip];if(g.showAll){g.showAll=false;g.shown={}}}
-  else if(d.use!==undefined){if(g.used[d.use])delete g.used[d.use];else g.used[d.use]=g.race}
-  else if(d.score!==undefined)state.players[+d.score].score=(Number(state.players[+d.score].score)||0)+(+d.d);
-  else if(b.id==='race-prev')g.race--;
-  else if(b.id==='race-next'){g.race++;g.shown={};g.showAll=false}
-  else if(b.id==='show-all'){g.showAll=!g.showAll;if(!g.showAll)g.shown={}}
-  else if(b.id==='back-draft')undoPick(state);
-  else return;
-  render();
-});
-$('p-game').addEventListener('change',function(e){
-  if(e.target.id.indexOf('score-')!==0)return;
-  state.players[+e.target.id.split('-')[1]].score=Number(e.target.value)||0;render();
-});
 
-// --- Nueva partida ---
-$('reset').addEventListener('click',function(){$('reset').hidden=true;$('reset-confirm').hidden=false});
-$('reset-no').addEventListener('click',function(){$('reset').hidden=false;$('reset-confirm').hidden=true});
-$('reset-yes').addEventListener('click',function(){
-  state.phase='setup';state.players=[];state.order=[];state.draft=null;state.history=[];state.game=null;
-  render();scrollTo(0,0);
-});
+// Solo actualiza el podio: redibujar todo acá se comería el clic que sacó el foco del campo.
+function onScoreChange(e) {
+  if (!e.target.id.startsWith('score-')) return;
+  const score = Number(e.target.value) || 0;
+  state.players[+e.target.id.split('-')[1]].score = score;
+  e.target.value = score;
+  $('podium').innerHTML = podium();
+  save();
+}
 
-export function start(){
-  var saved=loadState();
-  state=saved.state||defaultState();
-  $('notice').hidden=!saved.migrated;
+// ---------- Arranque ----------
+function bindPhase(id, onClick) {
+  $(id).addEventListener('click', e => {
+    const b = e.target.closest('button');
+    if (b && !b.disabled && onClick(b)) render();
+  });
+}
+
+function bindReset() {
+  const confirming = on => {
+    $('reset').hidden = on;
+    $('reset-confirm').hidden = !on;
+    $(on ? 'reset-no' : 'reset').focus();
+  };
+  $('reset').addEventListener('click', () => confirming(true));
+  $('reset-no').addEventListener('click', () => confirming(false));
+  $('reset-yes').addEventListener('click', () => {
+    state = {...defaultState(), setup: state.setup};
+    render();
+  });
+}
+
+export function start() {
+  const {state: saved, notice} = loadState();
+  state = saved || defaultState();
+  bindSetup();
+  bindPhase('p-order', onOrderClick);
+  bindPhase('p-draft', onDraftClick);
+  bindPhase('p-game', onGameClick);
+  $('p-game').addEventListener('change', onScoreChange);
+  bindReset();
+  $('notice-close').addEventListener('click', () => showNotice(null));
+  showNotice(notice);
   render();
 }
-$('notice-close').addEventListener('click',function(){$('notice').hidden=true});

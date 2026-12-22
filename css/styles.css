@@ -100,13 +100,10 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .slot{display:grid;gap:10px;align-content:start}
 .slot .btn{width:100%}
 
-.foot{background:var(--ink);color:var(--foot);font-size:12px;line-height:1.45;padding:10px 20px;max-height:10vh;min-height:44px;overflow:auto}
+.foot{background:var(--ink);color:var(--foot);font-size:12px;line-height:1.45;padding:14px 20px}
 .foot-in{max-width:1040px;margin:0 auto;display:flex;flex-wrap:wrap;gap:2px 16px;align-items:baseline}
 .foot p{margin:0}
 .foot a{color:var(--sun);font-weight:900}
-.foot summary{cursor:pointer;font-weight:900;display:inline}
-.foot details[open] summary{display:none}
-.foot details{flex-basis:100%}
 
 .badge{font-size:12px;font-weight:900;background:var(--ink);color:var(--paper);border-radius:999px;padding:1px 9px;white-space:nowrap}
 .notice{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;margin-top:24px;background:var(--sun);border:3px solid var(--ink);border-radius:14px;padding:10px 14px;font-weight:700}
@@ -126,3 +123,11 @@ textarea{min-height:190px;resize:vertical;line-height:1.35}
 .notes summary{cursor:pointer;font-weight:900}
 .notes ul{margin:8px 0 4px;padding:0;list-style:none;display:grid;gap:8px}
 .notes b{display:block}
+
+.lead.sm{font-size:17px}
+.names input{border-left:12px solid var(--pc)}
+.bib .band{background-color:hsl(var(--hue) 88% 64%)}
+.bib .tag.plain{padding-left:9px}
+.bib[aria-disabled=true]{cursor:default}
+h2:focus{outline:none}
+.check input{flex:none}

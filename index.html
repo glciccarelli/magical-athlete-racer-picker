@@ -7,6 +7,7 @@
 <meta name="description" content="Ayudante no oficial para el juego de mesa Magical Athlete: sortea el orden, reparte los corredores y lleva el marcador.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
 <link rel="stylesheet" href="css/styles.css">
 </head>
 <body>
@@ -36,12 +37,12 @@
 
 <main class="wrap">
 <div class="notice" id="notice" role="status" hidden>
-  <span>Tu partida guardada era de una versión anterior. Conservamos los jugadores; el resto se empieza de nuevo.</span>
+  <span id="notice-text"></span>
   <button class="btn sm" id="notice-close">Entendido</button>
 </div>
 
 <section class="phase" id="p-setup">
-  <h2>Armá la mesa</h2>
+  <h2 tabindex="-1">Armá la mesa</h2>
   <div class="setup-grid">
     <div class="panel stack">
       <div class="field">
@@ -51,12 +52,7 @@
       </div>
       <div class="field">
         <span class="legend">Nombres</span>
-        <div class="names" id="names">
-          <input type="text" id="name-0" placeholder="Jugador 1" aria-label="Nombre del jugador 1">
-          <input type="text" id="name-1" placeholder="Jugador 2" aria-label="Nombre del jugador 2">
-          <input type="text" id="name-2" placeholder="Jugador 3" aria-label="Nombre del jugador 3">
-          <input type="text" id="name-3" placeholder="Jugador 4" aria-label="Nombre del jugador 4">
-        </div>
+        <div class="names" id="names"></div>
       </div>
       <div class="check">
         <input type="checkbox" id="double">
@@ -102,15 +98,10 @@
   <div class="foot-in">
     <p>Ayudante no oficial hecho por fans para <i>Magical Athlete</i>. No está afiliado ni respaldado por CMYK.</p>
     <p><a href="https://www.cmyk.games/products/magical-athlete" target="_blank" rel="noopener">Comprar el juego</a> · <a href="https://www.youtube.com/watch?v=OXmNWrHc8xw" target="_blank" rel="noopener">Cómo jugar (video oficial)</a></p>
-    <details id="credits" open>
-      <summary>Ver créditos del juego</summary>
-      Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.
-      <br>Extra Mile (expansión no oficial hecha por fans): diseño de cartas de Johnnie Reynolds · arte de Dan Reynolds.
-    </details>
+    <p>Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.</p>
+    <p>Extra Mile (expansión no oficial hecha por fans): diseño de cartas de Johnnie Reynolds · arte de Dan Reynolds.</p>
   </div>
 </footer>
-<script>if(innerWidth<700)document.getElementById('credits').open=false</script>
-
 <script type="module" src="js/main.js"></script>
 </body>
 </html>
