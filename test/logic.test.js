@@ -223,3 +223,8 @@ test('games saved before racers could be chosen keep the base game in play', () 
   assert.ok(L.isValidState(s));
   assert.equal(L.racerPool(L.withDefaults(s).setup).length, 36);
 });
+
+test('knownRacers drops unknown and repeated ids, and anything that is not a list', () => {
+  assert.deepEqual(L.knownRacers(['hare', 'nope', 'egg', 'hare', null]), ['hare', 'egg']);
+  for (const bad of [null, undefined, 'hare', {hare: 1}]) assert.deepEqual(L.knownRacers(bad), []);
+});

@@ -68,6 +68,11 @@ export default {
     'browse.count_one': '1 corredor',
     'browse.empty': 'Ningún corredor coincide con «{query}».',
 
+    'squad.open': 'Mi squad',
+    'squad.add': 'Agregar a mi squad',
+    'squad.remove': 'Quitar de mi squad',
+    'squad.empty': 'Todavía no agregaste a nadie. Podés sumar corredores desde «Ver corredores», con el botón «Agregar a mi squad» de cada carta.',
+
     'draw.title': 'Ronda {round} de {rounds}: ¿quién arranca?',
     'draw.hint': 'Desde quien arranque se sigue el orden de la mesa y se vuelve en sentido inverso.',
     'draw.go': 'Sortear quién arranca',

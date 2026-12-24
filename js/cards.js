@@ -16,6 +16,11 @@ export function racerFace(r, tag = '') {
     `<span class="power" lang="${text.lang}">${esc(text.power)}</span><span class="rule" lang="${text.lang}">${esc(text.rule)}</span></span>`;
 }
 
+// A card that is only for reading, with an optional button below it.
+export function racerItem(r, interactions, action = '') {
+  return `<li class="slot"><article class="bib still">${racerFace(r)}</article>${action}${racerNotes(r.id, interactions)}</li>`;
+}
+
 // Kept outside the card: a <details> cannot be nested in a button.
 export function racerNotes(id, interactions, attrs = '') {
   if (!interactions.length) return '';

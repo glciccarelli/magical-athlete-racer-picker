@@ -34,7 +34,7 @@ export function loadState() {
   return {state: null, notice: null};
 }
 
-// Language and theme are stored separately, so they survive a new game.
+// Language, theme and squad are stored separately, so they survive a new game.
 const LANG_KEY = 'magical-athlete-lang';
 
 const THEME_KEY = 'magical-athlete-theme';
@@ -53,4 +53,12 @@ export function saveLang(lang) {
 
 export function loadLang() {
   try { return localStorage.getItem(LANG_KEY); } catch { return null; }
+}
+
+const SQUAD_KEY = 'magical-athlete-squad';
+
+export const loadSquad = () => read(SQUAD_KEY);
+
+export function saveSquad(ids) {
+  try { localStorage.setItem(SQUAD_KEY, JSON.stringify(ids)); } catch { /* no access to localStorage */ }
 }
