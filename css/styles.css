@@ -162,6 +162,7 @@ a.btn{display:inline-flex;align-items:center;justify-content:center;text-decorat
 .squad-open .count{display:inline-block;min-width:20px;padding:0 5px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12px;line-height:20px;text-align:center}
 .squad-empty{color:var(--ink);max-width:560px}
 .racers-open{background:var(--bg);color:var(--paper)}
+#reset{background:var(--hot);color:var(--paper)}
 html:has(dialog[open]){overflow:hidden}
 .racers{width:min(1080px,100% - 32px);height:calc(100vh - 32px);height:calc(100dvh - 32px);max-width:none;max-height:none;padding:0;border:4px solid var(--ink);border-radius:20px;background:var(--bg);color:var(--on-bg);overflow:hidden}
 .racers[open]{display:flex;flex-direction:column}
