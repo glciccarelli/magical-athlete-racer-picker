@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<base href="../">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Corredores del draft · Magical Athlete</title>
+<meta name="description" content="Los corredores que salieron en un draft de Magical Athlete, con sus reglas.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Titan+One&family=Nunito:wght@400;700;900&display=swap" rel="stylesheet">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="css/styles.css">
+<link rel="stylesheet" href="css/themes.css">
+<meta name="theme-color" content="#FFC72C">
+<!-- Runs before the first paint so a saved theme does not flash the default colours -->
+<script>try{document.documentElement.dataset.theme=localStorage.getItem('magical-athlete-theme')||'table'}catch{}</script>
+<meta name="robots" content="noindex">
+</head>
+<body>
+<header class="top" id="top">
+  <div class="top-in">
+    <div>
+      <h1><a href="./">Magical Athlete</a></h1>
+      <p data-i18n="page.subtitle">Reparto de corredores y marcador</p>
+    </div>
+    <div class="row top-tools">
+      <label class="lang"><span class="sr-only" data-i18n="page.language">Idioma</span> <select id="lang"></select></label>
+      <button class="btn sm theme" id="theme"><span></span></button>
+      <a class="btn sm home" href="./" data-i18n="shared.home">Ir a la app</a>
+    </div>
+  </div>
+</header>
+
+<main class="wrap">
+<section class="phase" id="content"></section>
+</main>
+
+<footer class="foot">
+  <div class="foot-in">
+    <p data-i18n="foot.about">Ayudante no oficial hecho por fans para <i>Magical Athlete</i>. No está afiliado ni respaldado por CMYK.</p>
+    <p><a href="https://www.cmyk.games/products/magical-athlete" target="_blank" rel="noopener" data-i18n="foot.buy">Comprar el juego</a> · <a href="https://www.youtube.com/watch?v=OXmNWrHc8xw" target="_blank" rel="noopener" data-i18n="foot.video">Cómo jugar (video oficial)</a></p>
+    <details>
+      <summary data-i18n="foot.more">Créditos</summary>
+      <p data-i18n="foot.credits">Créditos del juego: diseño original de Takashi Ishida · diseño actualizado de Richard Garfield · arte de Angela Kirkwood · diseño gráfico de Elizabeth Goodspeed · textos de Sophie Abromowitz · editorial CMYK.</p>
+      <p data-i18n="foot.extraMile">Extra Mile (expansión no oficial hecha por fans): diseño de cartas de Johnnie Reynolds · arte de Dan Reynolds.</p>
+      <p data-i18n="foot.translation">Los nombres, poderes, reglas e interacciones en español son una traducción propia, no la oficial. Ante la duda, vale la carta original.</p>
+    </details>
+  </div>
+</footer>
+<script type="module" src="js/drafted-racers.js"></script>
+</body>
+</html>

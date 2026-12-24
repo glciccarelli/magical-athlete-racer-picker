@@ -6,6 +6,7 @@ import {RACERS} from '../data/racers.js';
 import {SETS} from '../data/sets.js';
 import {LANGS, interactionText, pickLang, racerText, setLang, t} from '../js/i18n.js';
 
+const PAGES = ['index.html', 'drafted-racers/index.html'];
 const official = RACERS.filter(r => r.set !== 'extra-mile');
 const placeholders = text => [...new Set(text.match(/\{\w+\}/g))].sort();
 const translations = Object.entries(LANGS).filter(([code]) => code !== 'en');
@@ -39,15 +40,15 @@ test('every set has a name and a hint', () => {
 });
 
 test('every data-i18n key in the HTML exists', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = PAGES.map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   const keys = [...html.matchAll(/data-i18n="([^"]+)"/g)].map(m => m[1]);
   assert.ok(keys.length > 20);
   for (const key of keys) assert.ok(key in LANGS.en.ui, key);
 });
 
 test('every key used in the interface exists', () => {
-  const js = ['ui', 'cards', 'browser', 'my-squad'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
-  for (const [, key] of js.matchAll(/'((?:setup|set|theme|browse|squad|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
+  const js = ['ui', 'cards', 'browser', 'my-squad', 'page', 'share', 'links', 'drafted-racers'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  for (const [, key] of js.matchAll(/'((?:setup|set|theme|browse|squad|share|shared|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 
 test('pickLang: saved choice, otherwise Spanish', () => {
@@ -57,7 +58,7 @@ test('pickLang: saved choice, otherwise Spanish', () => {
 });
 
 test('static HTML is written in the default language', () => {
-  const html = readFileSync(new URL('../index.html', import.meta.url), 'utf8');
+  const html = PAGES.map(f => readFileSync(new URL(`../${f}`, import.meta.url), 'utf8')).join('\n');
   for (const [, , key, text] of html.matchAll(/<(\w+)[^>]* data-i18n="([^"]+)">([\s\S]*?)<\/\1>/g)) {
     assert.equal(text, LANGS.es.ui[key], key);
   }

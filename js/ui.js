@@ -3,14 +3,16 @@ import {RACERS} from '../data/racers.js';
 import {SETS} from '../data/sets.js';
 import {bindBrowser, openBrowser} from './browser.js';
 import {BY_ID, esc, racerFace, racerNotes} from './cards.js';
-import {LANGS, getLang, pickLang, racerText, setLang, t} from './i18n.js';
+import {racerText, t} from './i18n.js';
+import {draftLink} from './links.js';
 import {
   MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
   maxRaces, minRacers, pick, racerPool, racersInPlay, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
 import {bindSquad} from './my-squad.js';
-import {loadLang, loadState, loadTheme, saveLang, saveState, saveTheme} from './storage.js';
-import {nextTheme, pickTheme} from './themes.js';
+import {bindPage} from './page.js';
+import {shareLink} from './share.js';
+import {loadState, saveState} from './storage.js';
 
 const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B', '#9B7BF2', '#B5DD4A'];
 
@@ -260,10 +262,17 @@ function renderDraft() {
     `<div class="turn"><h2 tabindex="-1">${pawn(current, true)} ${t('draft.turn', {name: `<span>${playerName(current)}</span>`})}</h2>` +
     `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: totalRounds(), name: playerName(d.starter), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
     `<ol class="seq">${d.seq.map((p, i) => `<li class="${seqClass(i)}">${playerTag(p)}</li>`).join('')}</ol>` +
-    (d.pos === 0 ? `<div class="row">${button('undo-start', t('draft.changeStarter'), {cls: 'sm'})}</div>` : '') +
+    `<div class="row">${button('share-draft', t('share.draft'), {cls: 'sm ghost'})}` +
+    `${d.pos === 0 ? button('undo-start', t('draft.changeStarter'), {cls: 'sm'}) : ''}</div>` +
     `<div class="bibs">${table.join('')}</div>` +
     `<div class="row">${button('undo', t('draft.undo'), {disabled: !history.length})}<span class="onbg">${t('draft.deck', {n: d.deck.length})}</span></div>` +
     handsPanel();
+}
+
+function shareDraft(b) {
+  const {round, table} = state.draft;
+  const params = {racers: table.map(card => state.racers[card.id].id), draft: round, of: totalRounds()};
+  shareLink(b, t('shared.draft', params), draftLink(location.href, params));
 }
 
 function onDraftClick(b) {
@@ -273,7 +282,10 @@ function onDraftClick(b) {
   else if (b.id === 'undo-start') undoStart(state);
   else if (b.id === 'draft-back') state.phase = 'setup';
   else if (b.id === 'undo') undoPick(state);
-  else return false;
+  else {
+    if (b.id === 'share-draft') shareDraft(b);
+    return false;
+  }
   return true;
 }
 
@@ -356,53 +368,6 @@ function onScoreChange(e) {
   save();
 }
 
-// ---------- Language ----------
-function applyLang(lang) {
-  setLang(lang);
-  document.documentElement.lang = lang;
-  document.title = t('page.title');
-  // These texts come from the project's own dictionaries, so they may contain <b> or <i>.
-  for (const el of document.querySelectorAll('[data-i18n]')) el.innerHTML = t(el.dataset.i18n);
-  $('lang').value = lang;
-  labelThemeButton();
-  showNotice(noticeKey);
-}
-
-function bindLang() {
-  $('lang').innerHTML = Object.entries(LANGS).map(([code, {label}]) => `<option value="${code}" lang="${code}">${label}</option>`).join('');
-  applyLang(pickLang(loadLang()));
-  $('lang').addEventListener('change', e => {
-    applyLang(e.target.value);
-    saveLang(getLang());
-    render();
-  });
-}
-
-// ---------- Theme ----------
-let theme;
-
-function labelThemeButton() {
-  const label = t('theme.change', {name: t(`theme.${theme}`)});
-  $('theme').setAttribute('aria-label', label);
-  $('theme').title = label;
-}
-
-function applyTheme(id) {
-  theme = id;
-  document.documentElement.dataset.theme = id;
-  // Browsers on phones paint their own bar with this colour.
-  document.querySelector('meta[name="theme-color"]').content = getComputedStyle(document.documentElement).getPropertyValue('--head').trim();
-}
-
-function bindTheme() {
-  applyTheme(pickTheme(loadTheme()));
-  $('theme').addEventListener('click', () => {
-    applyTheme(nextTheme(theme));
-    labelThemeButton();
-    saveTheme(theme);
-  });
-}
-
 // ---------- Startup ----------
 function bindPhase(id, onClick) {
   $(id).addEventListener('click', e => {
@@ -443,8 +408,6 @@ function bindReset() {
 export function start() {
   const {state: saved, notice} = loadState();
   state = saved || defaultState();
-  bindTheme();
-  bindLang();
   bindSetup();
   bindPhase('p-draft', onDraftClick);
   bindPhase('p-game', onGameClick);
@@ -454,6 +417,10 @@ export function start() {
   bindSquad($('squad-open'), openBrowser);
   trackHeader();
   $('notice-close').addEventListener('click', () => showNotice(null));
-  showNotice(notice);
-  render();
+  noticeKey = notice;
+  bindPage(() => {
+    document.title = t('page.title');
+    showNotice(noticeKey);
+    render();
+  });
 }
