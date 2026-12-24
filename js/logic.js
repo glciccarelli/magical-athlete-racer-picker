@@ -102,6 +102,11 @@ export function targetHand(s) {
   return s.races * s.perRace;
 }
 
+// Keeps the ids that exist, once each. For lists that come from storage or from a link.
+export function knownRacers(ids) {
+  return Array.isArray(ids) ? [...new Set(ids)].filter(id => RACER_IDS.has(id)) : [];
+}
+
 // A racer's interactions with others that are also in play; general ones first.
 export function interactionsFor(id, racers) {
   const inPlay = new Set(racers.map(r => r.id));

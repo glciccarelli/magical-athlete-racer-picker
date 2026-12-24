@@ -66,6 +66,11 @@ export default {
     'browse.count_one': '1 racer',
     'browse.empty': 'No racer matches “{query}”.',
 
+    'squad.open': 'My squad',
+    'squad.add': 'Add to my squad',
+    'squad.remove': 'Remove from my squad',
+    'squad.empty': 'You have not added anyone yet. You can add racers from “Browse racers”, with the “Add to my squad” button on each card.',
+
     'draw.title': 'Round {round} of {rounds}: who goes first?',
     'draw.hint': 'From the starter you follow the seating order and then come back the other way.',
     'draw.go': 'Draw who goes first',

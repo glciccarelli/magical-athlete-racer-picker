@@ -30,13 +30,7 @@
       </ol>
       <button class="btn sm theme" id="theme"><span></span></button>
       <button class="btn sm racers-open" id="racers-open" aria-haspopup="dialog" data-i18n="browse.open">Ver corredores</button>
-      <span id="reset-box" class="row" hidden>
-        <button class="btn sm" id="reset" data-i18n="reset.ask">Nueva partida</button>
-        <span id="reset-confirm" class="row" hidden>
-          <button class="btn sm go" id="reset-yes" data-i18n="reset.yes">Sí, borrar esta partida</button>
-          <button class="btn sm" id="reset-no" data-i18n="reset.no">Cancelar</button>
-        </span>
-      </span>
+      <button class="btn sm ghost squad-open" id="squad-open" aria-haspopup="dialog"><span data-i18n="squad.open">Mi squad</span> <span class="count" id="squad-count" hidden></span></button>
     </div>
   </div>
 </header>
@@ -86,9 +80,17 @@
 
 <section class="phase" id="p-game" hidden></section>
 
+<div id="reset-box" class="row" hidden>
+  <button class="btn sm" id="reset" data-i18n="reset.ask">Nueva partida</button>
+  <span id="reset-confirm" class="row" hidden>
+    <button class="btn sm go" id="reset-yes" data-i18n="reset.yes">Sí, borrar esta partida</button>
+    <button class="btn sm" id="reset-no" data-i18n="reset.no">Cancelar</button>
+  </span>
+</div>
 </main>
 
 <dialog class="racers" id="racers" aria-labelledby="racers-title"></dialog>
+<dialog class="racers" id="squad" aria-labelledby="squad-title"></dialog>
 
 <footer class="foot">
   <div class="foot-in">

@@ -1,13 +1,14 @@
 // ---------- User interface ----------
 import {RACERS} from '../data/racers.js';
 import {SETS} from '../data/sets.js';
-import {bindBrowser} from './browser.js';
+import {bindBrowser, openBrowser} from './browser.js';
 import {BY_ID, esc, racerFace, racerNotes} from './cards.js';
 import {LANGS, getLang, pickLang, racerText, setLang, t} from './i18n.js';
 import {
   MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
   maxRaces, minRacers, pick, racerPool, racersInPlay, startRound, targetHand, undoPick, undoStart,
 } from './logic.js';
+import {bindSquad} from './my-squad.js';
 import {loadLang, loadState, loadTheme, saveLang, saveState, saveTheme} from './storage.js';
 import {nextTheme, pickTheme} from './themes.js';
 
@@ -450,6 +451,7 @@ export function start() {
   $('p-game').addEventListener('change', onScoreChange);
   bindReset();
   bindBrowser($('racers-open'));
+  bindSquad($('squad-open'), openBrowser);
   trackHeader();
   $('notice-close').addEventListener('click', () => showNotice(null));
   showNotice(notice);
