@@ -159,7 +159,6 @@ h2,h3,.btn,.order button,.podium li,.seq li,.hand b{overflow-wrap:anywhere;min-w
 .top h1 a{color:inherit;text-decoration:none}
 a.btn{display:inline-flex;align-items:center;justify-content:center;text-decoration:none}
 
-#reset-box{margin-top:32px}
 .squad-open .count{display:inline-block;min-width:20px;padding:0 5px;border-radius:999px;background:var(--ink);color:var(--paper);font-size:12px;line-height:20px;text-align:center}
 .squad-empty{color:var(--ink);max-width:560px}
 .racers-open{background:var(--bg);color:var(--paper)}
@@ -231,7 +230,9 @@ ul.bibs{list-style:none;margin:0;padding:0}
   .turn .lead{font-size:14px}
   .seq{gap:6px}
   .seq li{font-size:13px;padding:1px 9px 1px 6px}
-  .racebar .row{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:10px}
+  .racebar>.row{display:grid;grid-template-columns:1fr 1fr;width:100%;gap:10px}
+  .racebar #reset-box{grid-column:1/-1}
+  .racebar #reset,.racebar #reset-confirm,.racebar #reset-yes{flex:1}
   .player-head h3{font-size:22px}
   .score input{width:68px}
   .hand b{flex-basis:100%}
