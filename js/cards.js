@@ -16,6 +16,12 @@ export function racerFace(r, tag = '') {
     `<span class="power" lang="${text.lang}">${esc(text.power)}</span><span class="rule" lang="${text.lang}">${esc(text.rule)}</span></span>`;
 }
 
+// A face-down card. The real face is laid out but invisible, so the card keeps its size when flipped.
+export function cardBack(face, attrs) {
+  return `<button class="bib back" aria-pressed="false" ${attrs}><span class="sizer" aria-hidden="true">${face}</span>` +
+    `<span class="cover"><span class="num">?</span><span class="nm">${t('game.hidden')}</span></span></button>`;
+}
+
 // A card that is only for reading, with an optional button below it.
 export function racerItem(r, interactions, action = '') {
   return `<li class="slot"><article class="bib still">${racerFace(r)}</article>${action}${racerNotes(r.id, interactions)}</li>`;

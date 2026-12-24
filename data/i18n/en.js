@@ -72,7 +72,9 @@ export default {
     'squad.empty': 'You have not added anyone yet. You can add racers from “Browse racers”, with the “Add to my squad” button on each card.',
 
     'share.draft': 'Share racers',
-    'share.copied': 'Link copied!',
+    'share.squad': 'Share',
+    'share.squadLabel': 'Share the racers of {name}',
+    'share.copied': 'Copied!',
     'share.manual': 'Copy this link to share it:',
 
     'shared.home': 'Go to the app',
@@ -91,6 +93,10 @@ export default {
     'shared.nthLast': '{nth} and last',
     'shared.last': 'Last',
     'shared.only': 'The only one',
+    'shared.squad': '{name}’s squad',
+    'shared.squadPlain': 'Squad',
+    'shared.points': 'Points',
+    'shared.pointsHint': 'They are saved on this device only: they do not reach the main screen.',
     'shared.unknown': '{n} racers in the link do not exist and are not shown.',
     'shared.unknown_one': '1 racer in the link does not exist and is not shown.',
     'shared.emptyTitle': 'This link has no racers',

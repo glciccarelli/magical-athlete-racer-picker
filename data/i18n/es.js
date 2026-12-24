@@ -74,7 +74,9 @@ export default {
     'squad.empty': 'Todavía no agregaste a nadie. Podés sumar corredores desde «Ver corredores», con el botón «Agregar a mi squad» de cada carta.',
 
     'share.draft': 'Compartir corredores',
-    'share.copied': '¡Link copiado!',
+    'share.squad': 'Compartir',
+    'share.squadLabel': 'Compartir los corredores de {name}',
+    'share.copied': '¡Copiado!',
     'share.manual': 'Copiá este link para compartirlo:',
 
     'shared.home': 'Ir a la app',
@@ -93,6 +95,10 @@ export default {
     'shared.nthLast': '{nth} y último',
     'shared.last': 'Último',
     'shared.only': 'Único',
+    'shared.squad': 'Squad de {name}',
+    'shared.squadPlain': 'Squad',
+    'shared.points': 'Puntos',
+    'shared.pointsHint': 'Se guardan solo en este dispositivo: no llegan a la pantalla principal.',
     'shared.unknown': '{n} corredores del link no existen y no se muestran.',
     'shared.unknown_one': '1 corredor del link no existe y no se muestra.',
     'shared.emptyTitle': 'Este link no tiene corredores',
