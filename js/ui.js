@@ -18,6 +18,10 @@ const PAWNS = ['#E23A2E', '#FFC72C', '#3CCB8F', '#FF8FC2', '#4FA3F7', '#FF8A2B',
 
 let state;
 let noticeKey = null;
+// "New game" moves to the button group of the current step. The reference is kept because
+// redrawing a step takes the element out of the page.
+const resetBox = document.getElementById('reset-box');
+const RESET_SLOT = '<span data-reset-slot></span>';
 
 // ---------- Helpers ----------
 const $ = id => document.getElementById(id);
@@ -77,12 +81,13 @@ function render() {
     if (state.phase === p) step.setAttribute('aria-current', 'step');
     else step.removeAttribute('aria-current');
   }
-  $('reset-box').hidden = state.phase === 'setup';
-  $('reset').hidden = false;
-  $('reset-confirm').hidden = true;
   ({setup: drawSetup, draft: renderDraft, game: renderGame})[state.phase]();
 
   const section = $(`p-${state.phase}`);
+  section.querySelector('[data-reset-slot]')?.replaceWith(resetBox);
+  resetBox.hidden = state.phase === 'setup';
+  resetBox.querySelector('#reset').hidden = false;
+  resetBox.querySelector('#reset-confirm').hidden = true;
   for (const i of openNotes) {
     const notes = section.querySelector(`[data-notes="${i}"]`);
     if (notes) notes.open = true;
@@ -245,7 +250,7 @@ function renderDraw() {
       `<li><button data-starter="${p}"><span class="pos">${p + 1}</span><span>${playerTag(p)}</span></button></li>`).join('')}</ol>` +
     '<div class="row">' +
     (history.length ? button('undo', t('draft.undo')) : button('draft-back', t('draw.back'), {cls: 'ghost'})) +
-    '</div>' +
+    `${RESET_SLOT}</div>` +
     (history.length ? handsPanel() : '');
 }
 
@@ -264,7 +269,7 @@ function renderDraft() {
     `<p class="lead sm">${t('draft.progress', {round: d.round, rounds: totalRounds(), name: playerName(d.starter), pick: d.pos + 1, picks: d.seq.length})}</p></div>` +
     `<ol class="seq">${d.seq.map((p, i) => `<li class="${seqClass(i)}">${playerTag(p)}</li>`).join('')}</ol>` +
     `<div class="row">${button('share-draft', t('share.draft'), {cls: 'sm ghost'})}` +
-    `${d.pos === 0 ? button('undo-start', t('draft.changeStarter'), {cls: 'sm'}) : ''}</div>` +
+    `${d.pos === 0 ? button('undo-start', t('draft.changeStarter'), {cls: 'sm'}) : ''}${RESET_SLOT}</div>` +
     `<div class="bibs">${table.join('')}</div>` +
     `<div class="row">${button('undo', t('draft.undo'), {disabled: !history.length})}<span class="onbg">${t('draft.deck', {n: d.deck.length})}</span></div>` +
     handsPanel();
@@ -328,7 +333,7 @@ function renderGame() {
     button('race-next', t('game.next'), {cls: 'sm', disabled: game.race >= races}) +
     button('show-all', t(game.showAll ? 'game.hideAll' : 'game.showAll'), {cls: 'sm go'}) +
     button('back-draft', t('game.back'), {cls: 'sm ghost'}) +
-    `</div></div><ol class="podium" id="podium">${podium()}</ol>${panels.join('')}`;
+    `${RESET_SLOT}</div></div><ol class="podium" id="podium">${podium()}</ol>${panels.join('')}`;
 }
 
 function shareSquad(b, p) {
