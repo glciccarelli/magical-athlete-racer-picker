@@ -29,6 +29,16 @@ for (const [code, lang] of translations) {
     assert.deepEqual(Object.keys(lang.interactions).sort(), INTERACTIONS.map(x => x.id).sort());
   });
 
+  test(`${code}: interactions call every racer by its current name`, () => {
+    const names = RACERS.map(r => [r.name, lang.racers[r.id]?.name ?? r.name]);
+    for (const x of INTERACTIONS) {
+      for (const [name, translated] of names) {
+        const named = new RegExp(`\\b${name.replaceAll('.', '\\.')}(?!\\w)`).test(x.text) && x.racers.some(id => RACERS.find(r => r.id === id).name === name);
+        if (named) assert.ok(lang.interactions[x.id].includes(translated), `${x.id}: ${translated}`);
+      }
+    }
+  });
+
   test(`${code}: rules keep the numbers of the original`, () => {
     const digits = text => (text.match(/\d+/g) || []).sort().join();
     for (const r of official) assert.equal(digits(lang.racers[r.id].rule), digits(r.rule), r.id);
