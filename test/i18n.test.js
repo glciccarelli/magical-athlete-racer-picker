@@ -6,7 +6,7 @@ import {RACERS} from '../data/racers.js';
 import {SETS} from '../data/sets.js';
 import {LANGS, interactionText, pickLang, racerText, setLang, t} from '../js/i18n.js';
 
-const PAGES = ['index.html', 'drafted-racers/index.html'];
+const PAGES = ['index.html', 'drafted-racers/index.html', 'squad/index.html'];
 const official = RACERS.filter(r => r.set !== 'extra-mile');
 const placeholders = text => [...new Set(text.match(/\{\w+\}/g))].sort();
 const translations = Object.entries(LANGS).filter(([code]) => code !== 'en');
@@ -47,7 +47,7 @@ test('every data-i18n key in the HTML exists', () => {
 });
 
 test('every key used in the interface exists', () => {
-  const js = ['ui', 'cards', 'browser', 'my-squad', 'page', 'share', 'links', 'drafted-racers'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
+  const js = ['ui', 'cards', 'browser', 'my-squad', 'page', 'share', 'links', 'drafted-racers', 'squad-page'].map(f => readFileSync(new URL(`../js/${f}.js`, import.meta.url), 'utf8')).join('\n');
   for (const [, key] of js.matchAll(/'((?:setup|set|theme|browse|squad|share|shared|draw|draft|game|card|notice|page)\.\w+)'/g)) assert.ok(key in LANGS.en.ui, key);
 });
 

@@ -11,6 +11,10 @@ export function draftLink(page, {racers, draft, of}) {
   return new URL(`drafted-racers/?${query({racers: racers.join(','), draft, of})}`, page).href;
 }
 
+export function squadLink(page, {playerName, racers}) {
+  return new URL(`squad/?${query({playerName: encodeURIComponent(playerName), racers: racers.join(',')})}`, page).href;
+}
+
 // People may retype a link: "Huge Baby" and "huge-baby" are the same racer.
 function parseRacers(params) {
   const asked = (params.get('racers') ?? '').split(',').map(x => x.trim().toLowerCase().replace(/\s+/g, '-')).filter(Boolean);
@@ -24,6 +28,13 @@ export function parseDraftLink(search) {
   const of = Number(params.get('of'));
   const valid = Number.isInteger(draft) && Number.isInteger(of) && draft >= 1 && draft <= of;
   return {...parseRacers(params), draft: valid ? draft : null, of: valid ? of : null};
+}
+
+const MAX_NAME = 60;
+
+export function parseSquadLink(search) {
+  const params = new URLSearchParams(search);
+  return {...parseRacers(params), playerName: (params.get('playerName') ?? '').trim().slice(0, MAX_NAME)};
 }
 
 const ORDINALS = 10;

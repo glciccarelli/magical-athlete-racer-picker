@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {RACERS} from '../data/racers.js';
 import {setLang} from '../js/i18n.js';
-import {draftLink, draftPosition, parseDraftLink} from '../js/links.js';
+import {draftLink, draftPosition, parseDraftLink, parseSquadLink, squadLink} from '../js/links.js';
 
 const APP = 'https://example.com/magical-athlete-racer-picker/';
 
@@ -40,4 +40,18 @@ test('the position of a draft is spelled out, last one included', () => {
   assert.equal(draftPosition(1, 1), 'Único');
   assert.equal(draftPosition(11, 12), '');
   assert.equal(draftPosition(12, 12), 'Último');
+});
+
+test('a squad link reads back the same name and racers, whatever the name', () => {
+  const racers = ['hare', 'egg'];
+  assert.equal(squadLink(APP, {playerName: 'Ana', racers}), `${APP}squad/?playerName=Ana&racers=hare,egg`);
+  for (const playerName of ['Jugador 1', 'José Ñandú', 'A&B=C?#/', '100% <b>+1</b>', '🍌 "x"']) {
+    const {search} = new URL(squadLink(APP, {playerName, racers}));
+    assert.deepEqual(parseSquadLink(search), {playerName, racers, unknown: 0});
+  }
+});
+
+test('a squad link without a name or with a huge one still works', () => {
+  assert.equal(parseSquadLink('?racers=egg').playerName, '');
+  assert.equal(parseSquadLink(`?racers=egg&playerName=${'x'.repeat(500)}`).playerName.length, 60);
 });

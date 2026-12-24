@@ -2,9 +2,9 @@
 import {RACERS} from '../data/racers.js';
 import {SETS} from '../data/sets.js';
 import {bindBrowser, openBrowser} from './browser.js';
-import {BY_ID, esc, racerFace, racerNotes} from './cards.js';
+import {BY_ID, cardBack, esc, racerFace, racerNotes} from './cards.js';
 import {racerText, t} from './i18n.js';
-import {draftLink} from './links.js';
+import {draftLink, squadLink} from './links.js';
 import {
   MAX_PLAYERS, PHASES, beginDraft, defaultState, interactionsFor, isCardVisible,
   maxRaces, minRacers, pick, racerPool, racersInPlay, startRound, targetHand, undoPick, undoStart,
@@ -24,7 +24,8 @@ const $ = id => document.getElementById(id);
 const attr = (name, on) => (on ? ` ${name}` : '');
 
 const playerColor = i => PAWNS[i % PAWNS.length];
-const playerName = i => esc(state.players[i].name || t('setup.playerName', {n: i + 1}));
+const plainName = i => state.players[i].name || t('setup.playerName', {n: i + 1});
+const playerName = i => esc(plainName(i));
 const playerTag = i => `${pawn(i)} ${playerName(i)}`;
 
 function pawn(i, big = false) {
@@ -300,10 +301,8 @@ function gameCard(i, slot, owner) {
   const {race, used} = state.game;
   const ran = used[i];
   if (!isCardVisible(state.game, i)) {
-    return `<div class="slot"><button class="bib back" data-flip="${i}" aria-pressed="false" aria-label="${t('game.hiddenLabel', {n: slot + 1, name: owner})}">` +
-      // The real face is laid out but invisible, so the card keeps its size when flipped.
-      `<span class="sizer" aria-hidden="true">${cardFace(i)}</span>` +
-      `<span class="cover"><span class="num">?</span><span class="nm">${t('game.hidden')}</span></span></button></div>`;
+    const label = t('game.hiddenLabel', {n: slot + 1, name: owner});
+    return `<div class="slot">${cardBack(cardFace(i), `data-flip="${i}" aria-label="${label}"`)}</div>`;
   }
   const tag = ran ? `<span class="tag plain">${t('game.ran', {race: ran})}</span>` : '';
   // A card that has already raced always stays face up.
@@ -319,7 +318,8 @@ function renderGame() {
     return `<div class="panel player" style="--pc:${playerColor(p)}"><div class="player-head"><h3>${pawn(p, true)}${name}</h3><div class="score">` +
       `<button class="btn sm" data-score="${p}" data-d="-1" aria-label="${t('game.minus', {name})}">−1</button>` +
       `<input type="number" id="score-${p}" value="${esc(score)}" aria-label="${t('game.points', {name})}">` +
-      `<button class="btn sm go" data-score="${p}" data-d="1" aria-label="${t('game.plus', {name})}">+1</button></div></div>` +
+      `<button class="btn sm go" data-score="${p}" data-d="1" aria-label="${t('game.plus', {name})}">+1</button>` +
+      `<button class="btn sm ghost" data-share="${p}" aria-label="${t('share.squadLabel', {name})}">${t('share.squad')}</button></div></div>` +
       `<div class="bibs">${hand.map((i, slot) => gameCard(i, slot, name)).join('')}</div></div>`;
   });
   $('p-game').innerHTML =
@@ -331,9 +331,19 @@ function renderGame() {
     `</div></div><ol class="podium" id="podium">${podium()}</ol>${panels.join('')}`;
 }
 
+function shareSquad(b, p) {
+  const racers = state.players[p].hand.map(i => state.racers[i].id);
+  const name = plainName(p);
+  shareLink(b, t('shared.squad', {name}), squadLink(location.href, {playerName: name, racers}));
+}
+
 function onGameClick(b) {
   const g = state.game;
-  const {flip, use, score, d} = b.dataset;
+  const {flip, use, score, d, share} = b.dataset;
+  if (share !== undefined) {
+    shareSquad(b, +share);
+    return false;
+  }
   if (flip !== undefined) {
     if (g.used[flip]) return false;
     g.shown[flip] = !g.shown[flip];

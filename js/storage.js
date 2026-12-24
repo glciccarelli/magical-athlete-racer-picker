@@ -62,3 +62,12 @@ export const loadSquad = () => read(SQUAD_KEY);
 export function saveSquad(ids) {
   try { localStorage.setItem(SQUAD_KEY, JSON.stringify(ids)); } catch { /* no access to localStorage */ }
 }
+
+// Points kept by the page of one player, one entry per shared hand.
+const SCORE_KEY = 'magical-athlete-score:';
+
+export const loadScore = hand => Number(read(SCORE_KEY + hand)) || 0;
+
+export function saveScore(hand, score) {
+  try { localStorage.setItem(SCORE_KEY + hand, score); } catch { /* no access to localStorage */ }
+}

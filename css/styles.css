@@ -271,3 +271,8 @@ ul.bibs{list-style:none;margin:0;padding:0}
 .picks img{flex:none;width:36px;height:36px;object-fit:cover;border:2px solid var(--ink);border-radius:8px}
 .picks label:not(:has(:checked)){opacity:.55}
 .picks label:not(:has(:checked)) img{filter:grayscale(1)}
+
+.shared-score{display:grid;gap:8px;justify-self:start}
+.score .btn{flex:none;white-space:nowrap}
+.player{grid-template-columns:minmax(0,1fr)}
+.score{flex-wrap:wrap}
